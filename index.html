@@ -1,0 +1,1053 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Eye Talk — عين تتكلم</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --bg:#0a0e13; --panel:#131a22; --panel2:#1a232f; --ink:#f4f7fa; --muted:#a7b4c2;
+    --line:#2a3644; --top:#0d7a63; --right:#9a6206; --bottom:#1d5fb8; --left:#8e2a72;
+    --good:#2ecc71; --warn:#ffb020; --bad:#ff5252; --accent:#ffd60a;
+  }
+  html,body{height:100%;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:system-ui,"Noto Kufi Arabic","Segoe UI",Tahoma,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    overflow:hidden;
+  }
+  button{font-family:inherit; cursor:pointer; min-height:2.25rem;}
+  button:focus-visible, input:focus-visible{outline:3px solid var(--accent); outline-offset:2px;}
+
+  /* ---------- Start screen ---------- */
+  #startScreen{
+    position:fixed; inset:0; z-index:40; overflow-y:auto; background:var(--bg);
+    padding:calc(env(safe-area-inset-top,0px) + 20px) 20px calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 28px);
+  }
+  .startWrap{max-width:620px; margin:0 auto;}
+  .eyeMark{display:flex; justify-content:center; margin:6px 0 2px;}
+  h1{font-size:clamp(2.4rem,9vw,3.6rem); font-weight:900; text-align:center; margin:4px 0 0; line-height:1.15;}
+  .tagline{text-align:center; color:var(--muted); font-size:1.15rem; font-weight:600; margin:2px 0 18px;}
+  .langRow{display:flex; gap:10px; justify-content:center; margin-bottom:18px;}
+  .langBtn{
+    background:var(--panel2); color:var(--ink); border:2px solid var(--line); border-radius:999px;
+    padding:10px 26px; font-size:1.1rem; font-weight:800; min-height:48px;
+  }
+  .langBtn[aria-pressed="true"]{background:var(--accent); color:#111; border-color:var(--accent);}
+  .steps{background:var(--panel); border:1px solid var(--line); border-radius:20px; padding:18px 20px; margin-bottom:16px;}
+  .steps ol{margin:0; padding-inline-start:1.4em; font-size:1.12rem; line-height:1.9; font-weight:600;}
+  .privacy{
+    display:flex; gap:12px; align-items:flex-start; background:#0e2a22; border:1px solid #1d5c4a;
+    border-radius:16px; padding:14px 16px; font-size:1.02rem; font-weight:700; line-height:1.6; margin-bottom:16px;
+  }
+  .privacy svg{flex:0 0 auto; margin-top:3px;}
+  .bigBtn{
+    display:block; width:100%; border:none; border-radius:20px; padding:20px 16px;
+    font-size:1.5rem; font-weight:900; margin-bottom:12px; min-height:72px;
+  }
+  #startCamBtn{background:var(--accent); color:#111;}
+  #startCamBtn:disabled{opacity:.55; cursor:wait;}
+  #startTapBtn{background:var(--panel2); color:var(--ink); border:2px solid var(--line);}
+  #startMsg{display:none; border-radius:16px; padding:14px 16px; font-weight:700; line-height:1.7; margin-bottom:14px; font-size:1.05rem;}
+  #startMsg.error{display:block; background:#3a1414; border:1px solid #7a2b2b;}
+  #startMsg.info{display:block; background:#14273a; border:1px solid #2b4d7a;}
+  #offlinePill{
+    display:none; text-align:center; font-weight:800; font-size:1.02rem; line-height:1.5;
+    border-radius:999px; padding:10px 18px; margin:0 auto 16px; width:fit-content; max-width:100%;
+  }
+  #offlinePill.preparing{display:block; background:#2a2110; border:1px solid #7a5c14; color:#ffd97a;}
+  #offlinePill.ready{display:block; background:#0e2a22; border:1px solid #1d5c4a; color:#7be8b8;}
+  #offlinePill.unavailable{display:block; background:var(--panel2); border:1px solid var(--line); color:var(--muted);}
+  .finePrint{color:var(--muted); text-align:center; font-size:.95rem; line-height:1.7; margin-top:14px;}
+
+  /* ---------- App ---------- */
+  #app{display:none; height:100dvh; flex-direction:column; max-width:980px; margin:0 auto; width:100%;}
+  #app.on{display:flex;}
+  header{
+    display:flex; align-items:center; gap:10px; padding:8px 12px;
+    padding-top:calc(env(safe-area-inset-top,0px) + 8px);
+  }
+  #status{display:flex; align-items:center; gap:8px; font-weight:800; font-size:.98rem; min-width:0;}
+  #statusDot{width:16px; height:16px; border-radius:50%; background:#5a6a7a; flex:0 0 auto; box-shadow:0 0 0 3px rgba(255,255,255,.08);}
+  #statusDot.good{background:var(--good);} #statusDot.warn{background:var(--warn);} #statusDot.bad{background:var(--bad);}
+  #statusText{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .spacer{flex:1;}
+  #previewWrap{position:relative; width:64px; height:48px; border-radius:10px; overflow:hidden; background:#000; border:1px solid var(--line); flex:0 0 auto;}
+  #preview{width:100%; height:100%; object-fit:cover; transform:scaleX(-1); display:block;}
+  .iconBtn{
+    background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:12px;
+    min-width:48px; min-height:48px; font-size:1.05rem; font-weight:800; padding:6px 12px;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  }
+  #messageBar{
+    margin:2px 12px 10px; background:var(--panel); border:1px solid var(--line); border-radius:18px;
+    padding:10px 16px; min-height:86px; display:flex; flex-direction:column; justify-content:center;
+  }
+  #contextLine{color:var(--muted); font-weight:700; font-size:.95rem; line-height:1.3;}
+  #messageText{font-size:clamp(1.7rem,6.5vw,2.6rem); font-weight:900; line-height:1.35; word-break:break-word; min-height:1.35em;}
+  #messageText .cursor{color:var(--accent); animation:blink 1.1s steps(1) infinite;}
+  @keyframes blink{50%{opacity:0;}}
+  @media (prefers-reduced-motion: reduce){ #messageText .cursor{animation:none;} }
+
+  #stage{
+    flex:1; display:grid; gap:10px; padding:0 12px 12px; min-height:0;
+    grid-template-columns:1fr 1.15fr 1fr; grid-template-rows:1fr 1.15fr 1fr;
+    grid-template-areas:". top ." "left center right" ". bottom .";
+  }
+  .tile{
+    position:relative; border:4px solid transparent; border-radius:26px; color:#fff;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+    padding:10px 8px 22px; overflow:hidden; text-align:center; min-height:0;
+    transition:border-color .12s ease, filter .12s ease;
+  }
+  .tile[data-pos="top"]{grid-area:top; background:var(--top);}
+  .tile[data-pos="right"]{grid-area:right; background:var(--right);}
+  .tile[data-pos="bottom"]{grid-area:bottom; background:var(--bottom);}
+  .tile[data-pos="left"]{grid-area:left; background:var(--left);}
+  .tile .label{font-weight:900; line-height:1.3; word-break:normal; overflow-wrap:break-word;}
+  .tile .sub{font-weight:700; opacity:.85; font-size:clamp(.95rem,3.6vw,1.25rem); line-height:1.3;}
+  .tile.sz-xl .label{font-size:clamp(2.6rem,11vw,4.6rem);}
+  .tile.sz-lg .label{font-size:clamp(1.65rem,7.2vw,3rem);}
+  .tile.sz-md .label{font-size:clamp(1.5rem,6vw,2.3rem);}
+  .tile.sz-sm .label{font-size:clamp(1.25rem,5vw,1.9rem); letter-spacing:.04em; line-height:1.55;}
+  .tile.gazed{border-color:var(--accent); filter:brightness(1.22);}
+  .tile .progress{
+    position:absolute; inset-inline:0; bottom:0; height:14px; background:rgba(0,0,0,.35);
+  }
+  .tile .progress i{display:block; height:100%; width:0%; background:var(--accent);}
+  .tile.empty{background:var(--panel); border-color:var(--line); pointer-events:none;}
+  #centerCell{
+    grid-area:center; background:var(--panel); border:1px solid var(--line); border-radius:26px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:10px; text-align:center; min-height:0;
+  }
+  #gazePad{
+    position:relative; width:min(96px,24vw); aspect-ratio:1; border-radius:50%;
+    border:2px dashed var(--line); background:radial-gradient(circle at center, #1d2835 0 26%, transparent 27%);
+  }
+  #gazeDot{
+    position:absolute; left:50%; top:50%; width:22px; height:22px; border-radius:50%;
+    background:var(--accent); transform:translate(-50%,-50%); box-shadow:0 0 14px rgba(255,214,10,.65);
+  }
+  #centerHint{font-weight:800; font-size:clamp(1rem,4.2vw,1.35rem); line-height:1.45; color:var(--ink);}
+  #centerHint small{display:block; color:var(--muted); font-weight:700; font-size:.85em;}
+
+  /* ---------- Calibration / settings overlays ---------- */
+  .overlay{
+    position:fixed; inset:0; z-index:30; display:none; align-items:center; justify-content:center;
+    background:rgba(5,8,11,.88); padding:20px;
+  }
+  .overlay.on{display:flex;}
+  .sheet{
+    background:var(--panel); border:1px solid var(--line); border-radius:24px; padding:24px;
+    width:100%; max-width:520px; max-height:92dvh; overflow-y:auto;
+  }
+  .sheet h2{margin:0 0 6px; font-size:1.7rem; font-weight:900;}
+  .sheet p{color:var(--muted); font-weight:600; line-height:1.7; margin:0 0 16px;}
+  #calDot{width:34px; height:34px; border-radius:50%; background:var(--accent); margin:18px auto; box-shadow:0 0 0 10px rgba(255,214,10,.18), 0 0 34px rgba(255,214,10,.8);}
+  #calBarWrap{height:14px; background:var(--panel2); border-radius:999px; overflow:hidden; margin-bottom:8px;}
+  #calBar{height:100%; width:0%; background:var(--good);}
+  .field{margin-bottom:20px;}
+  .field label{display:flex; justify-content:space-between; font-weight:800; font-size:1.08rem; margin-bottom:8px; gap:10px;}
+  .field label output{color:var(--accent);}
+  .field input[type="range"]{width:100%; height:44px; accent-color:var(--accent);}
+  .field .hint{color:var(--muted); font-size:.92rem; font-weight:600; line-height:1.5;}
+  .checkRow{display:flex; align-items:center; gap:12px; font-weight:800; font-size:1.08rem; padding:12px 0; cursor:pointer;}
+  .checkRow input{width:28px; height:28px; accent-color:var(--accent); flex:0 0 auto;}
+  .sheet .bigBtn{margin-top:6px;}
+  .ghostBtn{background:var(--panel2); color:var(--ink); border:2px solid var(--line);}
+</style>
+</head>
+<body>
+
+<!-- ===================== START ===================== -->
+<section id="startScreen" aria-label="Start">
+  <div class="startWrap">
+    <div class="eyeMark" aria-hidden="true">
+      <svg width="110" height="62" viewBox="0 0 110 62" fill="none">
+        <path d="M4 31C18 10 36 3 55 3s37 7 51 28C92 52 74 59 55 59S18 52 4 31Z" stroke="#ffd60a" stroke-width="5"/>
+        <circle cx="55" cy="31" r="15" fill="#1d5fb8"/>
+        <circle cx="55" cy="31" r="7" fill="#0a0e13"/>
+        <circle cx="59" cy="27" r="2.6" fill="#fff"/>
+      </svg>
+    </div>
+    <h1 id="appTitle">عين تتكلم</h1>
+    <p class="tagline" id="appTagline">التواصل بالنظر فقط — بدون لمس</p>
+
+    <div class="langRow" role="group" aria-label="Language / اللغة">
+      <button type="button" class="langBtn" id="langArBtn" aria-pressed="true">العربية</button>
+      <button type="button" class="langBtn" id="langEnBtn" aria-pressed="false">English</button>
+    </div>
+
+    <div class="steps"><ol id="stepsList"></ol></div>
+
+    <div class="privacy">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3Z" stroke="#2ecc71" stroke-width="2"/><path d="M9 12l2 2 4-4" stroke="#2ecc71" stroke-width="2" stroke-linecap="round"/></svg>
+      <span id="privacyText"></span>
+    </div>
+
+    <div id="offlinePill" role="status"></div>
+    <div id="startMsg" role="alert"></div>
+
+    <button type="button" class="bigBtn" id="startCamBtn"></button>
+    <button type="button" class="bigBtn" id="startTapBtn"></button>
+
+    <p class="finePrint" id="finePrint"></p>
+  </div>
+</section>
+
+<!-- ===================== APP ===================== -->
+<main id="app">
+  <header>
+    <div id="status"><span id="statusDot"></span><span id="statusText"></span></div>
+    <div class="spacer"></div>
+    <div id="previewWrap" hidden><video id="preview" playsinline muted autoplay></video></div>
+    <button type="button" class="iconBtn" id="calBtn" aria-label="Calibrate">◎</button>
+    <button type="button" class="iconBtn" id="langBtn" aria-label="Language">EN</button>
+    <button type="button" class="iconBtn" id="settingsBtn" aria-label="Settings">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 15.5A3.5 3.5 0 1 0 12 8.5a3.5 3.5 0 0 0 0 7Z" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.65 0-1.27.4-1.51 1Z" stroke="currentColor" stroke-width="1.6"/></svg>
+    </button>
+  </header>
+
+  <div id="messageBar" aria-live="polite">
+    <div id="contextLine"></div>
+    <div id="messageText"></div>
+  </div>
+
+  <!-- dir=ltr always: gaze directions are physical, never mirrored by language -->
+  <div id="stage" dir="ltr">
+    <button type="button" class="tile" data-pos="top"></button>
+    <button type="button" class="tile" data-pos="left"></button>
+    <div id="centerCell">
+      <div id="gazePad"><div id="gazeDot"></div></div>
+      <div id="centerHint"></div>
+    </div>
+    <button type="button" class="tile" data-pos="right"></button>
+    <button type="button" class="tile" data-pos="bottom"></button>
+  </div>
+</main>
+
+<!-- ===================== CALIBRATION ===================== -->
+<div class="overlay" id="calOverlay" role="dialog" aria-modal="true">
+  <div class="sheet" style="text-align:center">
+    <h2 id="calTitle"></h2>
+    <p id="calText"></p>
+    <div id="calDot" aria-hidden="true"></div>
+    <div id="calBarWrap"><div id="calBar"></div></div>
+    <p id="calStatus" style="margin:0"></p>
+    <button type="button" class="bigBtn ghostBtn" id="calCancelBtn" style="margin-top:16px"></button>
+  </div>
+</div>
+
+<!-- ===================== SETTINGS ===================== -->
+<div class="overlay" id="settingsOverlay" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <h2 id="settingsTitle"></h2>
+    <p id="settingsSub"></p>
+
+    <div class="field">
+      <label><span id="sensLabel"></span><output id="sensOut" dir="ltr"></output></label>
+      <input type="range" dir="ltr" id="sensRange" min="1" max="10" step="1" value="5">
+      <div class="hint" id="sensHint"></div>
+    </div>
+
+    <div class="field">
+      <label><span id="dwellLabel"></span><output id="dwellOut"></output></label>
+      <input type="range" dir="ltr" id="dwellRange" min="600" max="2500" step="100" value="1200">
+      <div class="hint" id="dwellHint"></div>
+    </div>
+
+    <label class="checkRow"><input type="checkbox" id="flipCheck"><span id="flipLabel"></span></label>
+
+    <button type="button" class="bigBtn ghostBtn" id="settingsCalBtn"></button>
+    <button type="button" class="bigBtn" id="settingsCloseBtn" style="background:var(--accent);color:#111"></button>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================================================
+   Eye Talk prototype — gaze communication with a phone camera.
+   Everything runs on-device: camera frames are processed in
+   this page and never recorded or sent anywhere.
+   ============================================================ */
+
+var MP_VERSION = "0.4.1633559619";
+var MP_BASE = "https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@" + MP_VERSION;
+
+/* ---------------- i18n ---------------- */
+var STR = {
+  ar: {
+    title:"عين تتكلم", tagline:"التواصل بالنظر فقط — بدون لمس",
+    steps:[
+      "ثبّت الهاتف أمام الوجه مباشرة، على بُعد ذراع تقريباً، وفي إضاءة جيدة.",
+      "ابقِ الرأس ثابتاً وحرّك العينين فقط.",
+      "انظر إلى أحد الخيارات الأربعة الكبيرة وثبّت نظرك عليه حتى يمتلئ الشريط الأصفر.",
+      "بعد كل اختيار، انظر إلى الوسط لحظة حتى يصبح جاهزاً للاختيار التالي."
+    ],
+    privacy:"الكاميرا تعمل على هذا الجهاز فقط. لا يتم تسجيل أي شيء ولا إرساله إلى أي مكان.",
+    startCam:"📷  ابدأ بالكاميرا", startTap:"تجربة باللمس فقط (بدون كاميرا)",
+    fine:"نموذج تجريبي للتواصل، وليس جهازاً طبياً أو للطوارئ. أول فتح يحتاج إنترنت مرة واحدة لتحميل نموذج تتبّع العين (نحو ١١ ميغابايت)، وبعدها يعمل بدون واي فاي نهائياً.",
+    offlinePreparing:"جارٍ تجهيز العمل بدون إنترنت… لا تغلق الصفحة",
+    offlineReady:"✓ جاهز للعمل بدون إنترنت",
+    offlineUnavailable:"يحتاج إنترنت مرة واحدة أولاً ليصبح جاهزاً بدون إنترنت",
+    loadingLib:"جارٍ تحميل نموذج تتبّع العين… قد يستغرق بضع ثوانٍ.",
+    startingCam:"جارٍ تشغيل الكاميرا… اسمح باستخدامها عند ظهور الطلب.",
+    camDenied:"تعذّر فتح الكاميرا. تأكد من السماح للمتصفح باستخدام الكاميرا (إعدادات الموقع ← الكاميرا ← سماح)، وأن الصفحة مفتوحة عبر رابط آمن HTTPS، ثم حاول مجدداً. أو تابع باللمس فقط للتجربة.",
+    libFailed:"تعذّر تحميل نموذج تتبّع العين. تحقق من الاتصال بالإنترنت وحاول مجدداً، أو تابع باللمس فقط.",
+    faceFound:"الوجه ظاهر", faceLost:"الوجه غير ظاهر — توقف مؤقت", tapMode:"وضع اللمس", waitingFace:"بانتظار ظهور الوجه…",
+    lookCenter:"انظر إلى الوسط", lookCenterSub:"لتصبح جاهزاً للاختيار التالي",
+    lookChoice:"انظر إلى خيار", lookChoiceSub:"وثبّت نظرك عليه",
+    faceLostHint:"لا أرى الوجه", faceLostSub:"قرّب الهاتف أو حسّن الإضاءة",
+    tapHint:"المس خياراً", tapSub:"وضع التجربة باللمس",
+    calTitle:"المعايرة", calText:"انظر مباشرة إلى النقطة الصفراء في الوسط، وابقِ رأسك ثابتاً.",
+    calWaiting:"بانتظار ظهور الوجه…", calCollecting:"جارٍ القياس… ثبّت نظرك",
+    calDone:"تمت المعايرة ✓", cancel:"إلغاء",
+    settings:"إعدادات المساعد", settingsSub:"لضبط الحساسية بما يناسب المستخدم. تُحفظ أثناء هذه الجلسة فقط.",
+    sens:"حساسية النظر", sensHint:"أعلى = حركة عين أصغر تكفي للاختيار. إذا كان الاختيار يحدث بالخطأ، خفّضها.",
+    dwell:"مدة تثبيت النظر للاختيار", dwellHint:"أطول = أخطاء أقل، لكن أبطأ. ابدأ بـ ١٫٢ ثانية.",
+    seconds:"ثانية", flip:"عكس اليمين واليسار (إذا كان الاتجاه معكوساً على هذا الجهاز)",
+    recalibrate:"إعادة المعايرة ◎", close:"إغلاق",
+    home:"الرئيسية", need:"أحتاج", feel:"أشعر", spell:"الكتابة", controls:"أدوات الكتابة", more:"المزيد",
+    promptHome:"ماذا تريد أن تقول؟", promptNeed:"ماذا تحتاج؟", promptFeel:"كيف تشعر؟",
+    promptSpell:"اختر مجموعة الحروف", promptControls:"أدوات الكتابة",
+    spellPlaceholder:"…اكتب بالنظر"
+  },
+  en: {
+    title:"Eye Talk", tagline:"Communicate with your eyes only — no touch",
+    steps:[
+      "Mount the phone right in front of the face, about an arm's length away, in good light.",
+      "Keep the head still and move only the eyes.",
+      "Look at one of the four big choices and hold your gaze until the yellow bar fills.",
+      "After each choice, look back to the center for a moment to get ready for the next one."
+    ],
+    privacy:"The camera runs on this device only. Nothing is recorded or sent anywhere.",
+    startCam:"📷  Start with camera", startTap:"Try with tap only (no camera)",
+    fine:"A communication prototype, not a medical or emergency device. The first open needs internet once to download the eye-tracking model (about 11 MB); after that it works with no wifi at all.",
+    offlinePreparing:"Preparing offline use… keep this page open",
+    offlineReady:"✓ Ready to work offline",
+    offlineUnavailable:"Needs internet once first to become offline-ready",
+    loadingLib:"Loading the eye-tracking model… this can take a few seconds.",
+    startingCam:"Starting the camera… allow access when asked.",
+    camDenied:"Couldn't open the camera. Make sure the browser is allowed to use it (site settings → Camera → Allow) and the page is opened over a secure HTTPS link, then try again. Or continue with tap only to try it out.",
+    libFailed:"Couldn't load the eye-tracking model. Check the internet connection and try again, or continue with tap only.",
+    faceFound:"Face found", faceLost:"Face lost — paused", tapMode:"Tap mode", waitingFace:"Waiting for face…",
+    lookCenter:"Look at the center", lookCenterSub:"to get ready for the next choice",
+    lookChoice:"Look at a choice", lookChoiceSub:"and hold your gaze on it",
+    faceLostHint:"I can't see the face", faceLostSub:"Move the phone closer or improve the light",
+    tapHint:"Tap a choice", tapSub:"tap test mode",
+    calTitle:"Calibration", calText:"Look straight at the yellow dot in the center, and keep your head still.",
+    calWaiting:"Waiting for the face…", calCollecting:"Measuring… hold your gaze",
+    calDone:"Calibrated ✓", cancel:"Cancel",
+    settings:"Caregiver settings", settingsSub:"Tune sensitivity for the user. Kept for this session only.",
+    sens:"Gaze sensitivity", sensHint:"Higher = a smaller eye movement selects. If selections happen by mistake, lower it.",
+    dwell:"Hold time to select", dwellHint:"Longer = fewer mistakes, but slower. Start at 1.2 seconds.",
+    seconds:"s", flip:"Flip left/right (if directions are reversed on this device)",
+    recalibrate:"Recalibrate ◎", close:"Close",
+    home:"Home", need:"I need", feel:"I feel", spell:"Spelling", controls:"Writing tools", more:"More",
+    promptHome:"What do you want to say?", promptNeed:"What do you need?", promptFeel:"How do you feel?",
+    promptSpell:"Pick a letter group", promptControls:"Writing tools",
+    spellPlaceholder:"Write with your eyes…"
+  }
+};
+
+/* ---------------- Phrase tree ---------------- */
+/* Choice order is always [top, right, bottom, left] — physical screen
+   directions the user looks toward. "Back" is always on the left. */
+function phrase(ar, en){ return {kind:"phrase", ar:ar, en:en}; }
+function go(screen, ar, en){ return {kind:"go", screen:screen, ar:ar, en:en}; }
+function back(){ return {kind:"back", ar:"رجوع", en:"Back"}; }
+
+var MENUS = {
+  home: { context:"home", prompt:"promptHome", choices:[
+    phrase("نعم","Yes"),
+    go("need","أحتاج","I need"),
+    phrase("لا","No"),
+    go("spellRoot","أكتب","Spell")
+  ]},
+  need: { context:"need", prompt:"promptNeed", choices:[
+    phrase("أحتاج ماء","I need water"),
+    phrase("أحتاج طعاماً","I need food"),
+    go("needMore","المزيد","More"),
+    back()
+  ]},
+  needMore: { context:"need", prompt:"promptNeed", choices:[
+    phrase("أحتاج الحمام","I need the bathroom"),
+    phrase("عدّل وضعيتي من فضلك","Please reposition me"),
+    go("feel","أشعر","I feel"),
+    back()
+  ]},
+  feel: { context:"feel", prompt:"promptFeel", choices:[
+    phrase("أشعر بألم","I am in pain"),
+    phrase("أشعر بالتعب","I feel tired"),
+    go("feelMore","المزيد","More"),
+    back()
+  ]},
+  feelMore: { context:"feel", prompt:"promptFeel", choices:[
+    phrase("أشعر بالحر","I feel hot"),
+    phrase("أشعر بالبرد","I feel cold"),
+    phrase("أنا بخير، شكراً","I'm okay, thank you"),
+    back()
+  ]},
+  controls: { context:"controls", prompt:"promptControls", choices:[
+    {kind:"space", ar:"مسافة", en:"Space"},
+    {kind:"delete", ar:"حذف", en:"Delete"},
+    {kind:"speakMsg", ar:"نطق الرسالة", en:"Speak it"},
+    go("controlsMore","المزيد","More")
+  ]},
+  controlsMore: { context:"controls", prompt:"promptControls", choices:[
+    {kind:"clear", ar:"مسح الكل", en:"Clear all"},
+    go("punct","علامات","Marks"),
+    {kind:"goHome", ar:"الرئيسية", en:"Home"},
+    {kind:"backToSpell", ar:"رجوع للكتابة", en:"Back to letters"}
+  ]},
+  punct: { context:"controls", prompt:"promptControls", choices:[
+    {kind:"punctChar", chAr:".", chEn:".", ar:".", en:"."},
+    {kind:"punctChar", chAr:"؟", chEn:"?", ar:"؟", en:"?"},
+    {kind:"punctChar", chAr:"!", chEn:"!", ar:"!", en:"!"},
+    back()
+  ]}
+};
+
+/* ---------------- Spelling ---------------- */
+var LETTERS = {
+  ar: "ابتثجحخدذرزسشصضطظعغفقكلمنهويةى".split(""),
+  en: "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")
+};
+
+/* Split an array into n chunks as equal as possible. */
+function chunk(arr, n){
+  var out = [], per = Math.ceil(arr.length / n), i;
+  for(i = 0; i < arr.length; i += per) out.push(arr.slice(i, i + per));
+  return out;
+}
+
+/* ---------------- State ---------------- */
+var lang = "ar";
+var mode = "start";            // start | camera | tap
+var stack = [{screen:"home"}]; // navigation stack of screen descriptors
+var composed = "";
+var lastPhrase = "";
+var sensitivity = 5;           // 1..10
+var dwellMs = 1200;
+var flipLR = false;
+
+var faceMesh = null, stream = null, sending = false, rafId = null;
+var faceSeen = false, lastFaceAt = 0, firstResult = false;
+var smooth = null;             // smoothed raw eye offset {x,y}
+var baseline = null;           // calibrated neutral offset {x,y}
+var calibrating = false, calSamples = [];
+var gazeDir = "center";        // center|top|right|bottom|left
+var gazeVec = {x:0, y:0};      // normalized, for the center dot
+var dwellTarget = null, dwellStart = 0;
+var awaitCenter = false, centerSince = 0;
+
+function $(id){ return document.getElementById(id); }
+function t(key){ return STR[lang][key]; }
+function otherLang(){ return lang === "ar" ? "en" : "ar"; }
+
+/* ============================================================
+   Screen rendering
+   ============================================================ */
+function currentScreen(){ return stack[stack.length - 1]; }
+
+function choicesFor(desc){
+  if(desc.screen === "spellRoot"){
+    var groups = chunk(LETTERS[lang], 3);
+    return [
+      {kind:"letterGroup", letters:groups[0]},
+      {kind:"letterGroup", letters:groups[1]},
+      {kind:"letterGroup", letters:groups[2]},
+      go("controls","أدوات","Tools")
+    ];
+  }
+  if(desc.screen === "letterGroup"){
+    var letters = desc.letters;
+    if(letters.length <= 4){
+      var cs = letters.map(function(ch){ return {kind:"letter", ch:ch}; });
+      if(cs.length < 4) cs.push(back());
+      return cs;
+    }
+    return chunk(letters, 4).map(function(g){ return {kind:"letterGroup", letters:g}; });
+  }
+  return MENUS[desc.screen].choices;
+}
+
+function inSpelling(){
+  return stack.some(function(d){
+    return d.screen === "spellRoot" || d.screen === "letterGroup" ||
+           d.screen === "controls" || d.screen === "controlsMore" || d.screen === "punct";
+  });
+}
+
+function labelFor(choice){
+  if(choice.kind === "letter") return {main:choice.ch, sub:"", size:"xl"};
+  if(choice.kind === "letterGroup"){
+    return {main:choice.letters.join(" "), sub:"", size: choice.letters.length > 5 ? "sm" : "md"};
+  }
+  var main = choice[lang], sub = choice[otherLang()];
+  var size = main.length <= 3 ? "xl" : (main.length <= 5 ? "lg" : "md");
+  return {main:main, sub:sub, size:size};
+}
+
+var POSITIONS = ["top","right","bottom","left"];
+var tileEls = {};
+document.querySelectorAll(".tile").forEach(function(el){ tileEls[el.dataset.pos] = el; });
+var currentChoices = [];
+
+function render(){
+  var desc = currentScreen();
+  currentChoices = choicesFor(desc);
+
+  POSITIONS.forEach(function(pos, i){
+    var el = tileEls[pos], choice = currentChoices[i];
+    el.classList.remove("gazed","empty","sz-xl","sz-lg","sz-md","sz-sm");
+    var bar = el.querySelector(".progress i");
+    if(!choice){
+      el.classList.add("empty");
+      el.innerHTML = '<span class="label"></span><span class="progress"><i></i></span>';
+      el.setAttribute("aria-hidden","true"); el.tabIndex = -1;
+      return;
+    }
+    el.removeAttribute("aria-hidden"); el.tabIndex = 0;
+    var lab = labelFor(choice);
+    el.classList.add("sz-" + lab.size);
+    el.innerHTML = "";
+    var main = document.createElement("span"); main.className = "label"; main.textContent = lab.main;
+    el.appendChild(main);
+    if(lab.sub){
+      var sub = document.createElement("span"); sub.className = "sub"; sub.textContent = lab.sub;
+      el.appendChild(sub);
+    }
+    var prog = document.createElement("span"); prog.className = "progress";
+    prog.innerHTML = "<i></i>"; el.appendChild(prog);
+    el.setAttribute("aria-label", lab.main);
+    if(bar) bar.style.width = "0%";
+  });
+
+  /* Message bar */
+  var contextKey = "home", promptKey = "promptHome";
+  if(desc.screen === "spellRoot" || desc.screen === "letterGroup"){
+    contextKey = "spell"; promptKey = "promptSpell";
+  } else if(MENUS[desc.screen]){
+    contextKey = MENUS[desc.screen].context; promptKey = MENUS[desc.screen].prompt;
+  }
+  $("contextLine").textContent = t(contextKey);
+  var msg = $("messageText");
+  if(inSpelling()){
+    msg.innerHTML = "";
+    msg.appendChild(document.createTextNode(composed || t("spellPlaceholder")));
+    var cur = document.createElement("span"); cur.className = "cursor"; cur.textContent = "|";
+    msg.appendChild(cur);
+  } else if(desc.screen === "home" && lastPhrase){
+    msg.textContent = lastPhrase;
+  } else {
+    msg.textContent = t(promptKey);
+  }
+  updateHint();
+  dwellTarget = null;
+}
+
+/* ============================================================
+   Speech
+   ============================================================ */
+function speak(text){
+  if(!("speechSynthesis" in window) || !text.trim()) return;
+  try{
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = lang === "ar" ? "ar-SA" : "en-US";
+    u.rate = 0.95;
+    var voices = window.speechSynthesis.getVoices() || [];
+    var want = lang === "ar" ? "ar" : "en";
+    var voice = voices.filter(function(v){ return v.lang && v.lang.toLowerCase().indexOf(want) === 0; })[0];
+    if(voice) u.voice = voice;
+    window.speechSynthesis.speak(u);
+  }catch(e){ /* speech is best-effort */ }
+}
+if("speechSynthesis" in window){
+  window.speechSynthesis.getVoices();
+  window.speechSynthesis.onvoiceschanged = function(){ window.speechSynthesis.getVoices(); };
+}
+
+/* ============================================================
+   Selection actions
+   ============================================================ */
+function goHome(){ stack = [{screen:"home"}]; }
+function goSpellRoot(){
+  /* Trim back to the spelling root, keeping it on the stack. */
+  while(stack.length && currentScreen().screen !== "spellRoot") stack.pop();
+  if(!stack.length) stack = [{screen:"home"},{screen:"spellRoot"}];
+}
+
+function select(choice){
+  if(!choice) return;
+  switch(choice.kind){
+    case "phrase":
+      lastPhrase = choice[lang];
+      speak(choice[lang]);
+      goHome();
+      break;
+    case "go":
+      stack.push({screen:choice.screen});
+      break;
+    case "back":
+      if(stack.length > 1) stack.pop();
+      break;
+    case "letterGroup":
+      stack.push({screen:"letterGroup", letters:choice.letters});
+      break;
+    case "letter":
+      composed += choice.ch;
+      goSpellRoot();
+      break;
+    case "space":
+      if(composed && !composed.endsWith(" ")) composed += " ";
+      goSpellRoot();
+      break;
+    case "delete":
+      composed = composed.slice(0, -1);
+      goSpellRoot();
+      break;
+    case "clear":
+      composed = "";
+      goSpellRoot();
+      break;
+    case "speakMsg":
+      if(composed.trim()){ speak(composed); lastPhrase = composed; }
+      goSpellRoot();
+      break;
+    case "punctChar":
+      composed += (lang === "ar" ? choice.chAr : choice.chEn);
+      goSpellRoot();
+      break;
+    case "backToSpell":
+      goSpellRoot();
+      break;
+    case "goHome":
+      goHome();
+      break;
+  }
+  render();
+}
+
+POSITIONS.forEach(function(pos, i){
+  tileEls[pos].addEventListener("click", function(){
+    if(mode === "start") return;
+    select(currentChoices[i]);
+  });
+});
+
+/* ============================================================
+   Gaze computation
+   Iris offset from eye center, normalized by eye width,
+   averaged over both eyes. Raw camera image: the user's left
+   appears on the image's right, so X is inverted to get the
+   user's own left/right. Y down is positive.
+   ============================================================ */
+function eyeOffset(lm, irisIdx, cornerA, cornerB){
+  var iris = lm[irisIdx], a = lm[cornerA], b = lm[cornerB];
+  var width = Math.abs(b.x - a.x) || 0.001;
+  return {
+    x: (iris.x - (a.x + b.x) / 2) / width,
+    y: (iris.y - (a.y + b.y) / 2) / width
+  };
+}
+
+function onResults(results){
+  firstResult = true;
+  var lm = results.multiFaceLandmarks && results.multiFaceLandmarks[0];
+  if(!lm || lm.length < 478){
+    if(faceSeen && Date.now() - lastFaceAt > 600) faceSeen = false;
+    updateStatus(); updateHint();
+    return;
+  }
+  faceSeen = true; lastFaceAt = Date.now();
+
+  var e1 = eyeOffset(lm, 468, 33, 133);   // iris + eye corners
+  var e2 = eyeOffset(lm, 473, 362, 263);
+  var raw = {x:(e1.x + e2.x) / 2, y:(e1.y + e2.y) / 2};
+
+  if(!smooth) smooth = raw;
+  var alpha = 0.35;
+  smooth = {
+    x: smooth.x + alpha * (raw.x - smooth.x),
+    y: smooth.y + alpha * (raw.y - smooth.y)
+  };
+
+  if(calibrating){
+    calSamples.push({x:smooth.x, y:smooth.y});
+    $("calBar").style.width = Math.min(100, calSamples.length / 25 * 100) + "%";
+    $("calStatus").textContent = t("calCollecting");
+    if(calSamples.length >= 25) finishCalibration();
+    return;
+  }
+  if(!baseline) baseline = {x:smooth.x, y:smooth.y};
+
+  var dx = -(smooth.x - baseline.x);        // + = user looking right
+  var dy =  (smooth.y - baseline.y);        // + = user looking down
+  if(flipLR) dx = -dx;
+
+  var threshX = 0.115 - (sensitivity - 1) * (0.07 / 9);  // 0.115 … 0.045
+  var threshY = threshX * 0.8;
+  var nx = dx / threshX, ny = dy / threshY;
+  gazeVec = {x:Math.max(-1.4, Math.min(1.4, nx)), y:Math.max(-1.4, Math.min(1.4, ny))};
+
+  var ax = Math.abs(nx), ay = Math.abs(ny);
+  var dir = "center";
+  if(Math.max(ax, ay) >= 1){
+    if(ax >= ay) dir = nx > 0 ? "right" : "left";
+    else dir = ny > 0 ? "bottom" : "top";
+    /* Near a diagonal, keep the previous direction to avoid jitter. */
+    if(gazeDir !== "center" && gazeDir !== dir &&
+       Math.min(ax, ay) / Math.max(ax, ay) > 0.82){
+      dir = gazeDir;
+    }
+  }
+  gazeDir = dir;
+  updateStatus();
+}
+
+/* Dwell loop: highlight the gazed tile, fill its bar, select. */
+function tick(){
+  var now = Date.now();
+  var active = mode === "camera" && faceSeen && !calibrating &&
+               !$("settingsOverlay").classList.contains("on") &&
+               (now - lastFaceAt < 800);
+
+  /* Center gaze dot */
+  var dot = $("gazeDot");
+  if(mode === "camera" && faceSeen){
+    dot.style.transform = "translate(calc(-50% + " + (gazeVec.x * 30) + "px), calc(-50% + " + (gazeVec.y * 30) + "px))";
+    dot.style.opacity = "1";
+  } else {
+    dot.style.transform = "translate(-50%,-50%)";
+    dot.style.opacity = mode === "tap" ? ".35" : ".5";
+  }
+
+  if(!active){
+    clearGazeHighlight();
+    dwellTarget = null;
+    return;
+  }
+
+  if(awaitCenter){
+    clearGazeHighlight();
+    if(gazeDir === "center"){
+      if(!centerSince) centerSince = now;
+      if(now - centerSince > 220){ awaitCenter = false; centerSince = 0; updateHint(); }
+    } else centerSince = 0;
+    return;
+  }
+
+  if(gazeDir === "center"){
+    clearGazeHighlight();
+    dwellTarget = null;
+    return;
+  }
+
+  var idx = POSITIONS.indexOf(gazeDir);
+  if(!currentChoices[idx]){ clearGazeHighlight(); dwellTarget = null; return; }
+
+  POSITIONS.forEach(function(pos){
+    tileEls[pos].classList.toggle("gazed", pos === gazeDir);
+    if(pos !== gazeDir){
+      var b = tileEls[pos].querySelector(".progress i");
+      if(b) b.style.width = "0%";
+    }
+  });
+
+  if(dwellTarget !== gazeDir){ dwellTarget = gazeDir; dwellStart = now; }
+  var p = Math.min(1, (now - dwellStart) / dwellMs);
+  var bar = tileEls[gazeDir].querySelector(".progress i");
+  if(bar) bar.style.width = (p * 100) + "%";
+
+  if(p >= 1){
+    var choice = currentChoices[idx];
+    dwellTarget = null;
+    awaitCenter = true; centerSince = 0;   // require a look back to center
+    clearGazeHighlight();
+    select(choice);
+    updateHint();
+  }
+}
+function clearGazeHighlight(){
+  POSITIONS.forEach(function(pos){
+    tileEls[pos].classList.remove("gazed");
+    var b = tileEls[pos].querySelector(".progress i");
+    if(b) b.style.width = "0%";
+  });
+}
+setInterval(tick, 50);
+
+/* ============================================================
+   Status + center hint
+   ============================================================ */
+function updateStatus(){
+  var dot = $("statusDot"), txt = $("statusText");
+  if(mode === "tap"){
+    dot.className = "warn"; txt.textContent = t("tapMode");
+  } else if(mode === "camera" && faceSeen){
+    dot.className = "good"; txt.textContent = t("faceFound");
+  } else if(mode === "camera" && firstResult){
+    dot.className = "bad"; txt.textContent = t("faceLost");
+  } else if(mode === "camera"){
+    dot.className = "warn"; txt.textContent = t("waitingFace");
+  }
+  dot.id = "statusDot";
+}
+function updateHint(){
+  var hint = $("centerHint");
+  if(mode === "tap"){
+    hint.innerHTML = ""; hint.appendChild(document.createTextNode(t("tapHint")));
+    var s1 = document.createElement("small"); s1.textContent = t("tapSub"); hint.appendChild(s1);
+  } else if(mode === "camera" && !faceSeen && firstResult){
+    hint.innerHTML = ""; hint.appendChild(document.createTextNode(t("faceLostHint")));
+    var s2 = document.createElement("small"); s2.textContent = t("faceLostSub"); hint.appendChild(s2);
+  } else if(awaitCenter){
+    hint.innerHTML = ""; hint.appendChild(document.createTextNode(t("lookCenter")));
+    var s3 = document.createElement("small"); s3.textContent = t("lookCenterSub"); hint.appendChild(s3);
+  } else {
+    hint.innerHTML = ""; hint.appendChild(document.createTextNode(t("lookChoice")));
+    var s4 = document.createElement("small"); s4.textContent = t("lookChoiceSub"); hint.appendChild(s4);
+  }
+}
+
+/* ============================================================
+   Camera + MediaPipe
+   ============================================================ */
+function loadScript(src){
+  return new Promise(function(resolve, reject){
+    var s = document.createElement("script");
+    s.src = src; s.onload = resolve; s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
+
+function showStartMsg(text, kind){
+  var m = $("startMsg");
+  m.textContent = text;
+  m.className = kind || "";
+}
+
+async function startCamera(){
+  var btn = $("startCamBtn");
+  btn.disabled = true;
+  showStartMsg(t("loadingLib"), "info");
+  try{
+    if(!window.FaceMesh) await loadScript(MP_BASE + "/face_mesh.js");
+  }catch(e){
+    btn.disabled = false;
+    showStartMsg(t("libFailed"), "error");
+    return;
+  }
+  showStartMsg(t("startingCam"), "info");
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:"user", width:{ideal:640}, height:{ideal:480}},
+      audio:false
+    });
+  }catch(e){
+    btn.disabled = false;
+    showStartMsg(t("camDenied"), "error");
+    return;
+  }
+
+  var video = $("preview");
+  video.srcObject = stream;
+  $("previewWrap").hidden = false;
+  try{ await video.play(); }catch(e){}
+
+  faceMesh = new window.FaceMesh({
+    locateFile:function(file){ return MP_BASE + "/" + file; }
+  });
+  faceMesh.setOptions({
+    maxNumFaces:1, refineLandmarks:true,
+    minDetectionConfidence:0.5, minTrackingConfidence:0.5
+  });
+  faceMesh.onResults(onResults);
+
+  mode = "camera";
+  enterApp();
+  pumpFrames();
+  beginCalibration();
+}
+
+function pumpFrames(){
+  var video = $("preview");
+  var step = async function(){
+    if(mode !== "camera") return;
+    if(video.readyState >= 2 && !sending && faceMesh){
+      sending = true;
+      try{ await faceMesh.send({image:video}); }catch(e){}
+      sending = false;
+    }
+    rafId = requestAnimationFrame(step);
+  };
+  step();
+}
+
+/* ============================================================
+   Calibration
+   ============================================================ */
+function beginCalibration(){
+  if(mode !== "camera") return;
+  calibrating = true; calSamples = [];
+  $("calTitle").textContent = t("calTitle");
+  $("calText").textContent = t("calText");
+  $("calStatus").textContent = t("calWaiting");
+  $("calCancelBtn").textContent = t("cancel");
+  $("calBar").style.width = "0%";
+  $("calOverlay").classList.add("on");
+}
+function finishCalibration(){
+  var sx = 0, sy = 0;
+  calSamples.forEach(function(s){ sx += s.x; sy += s.y; });
+  baseline = {x:sx / calSamples.length, y:sy / calSamples.length};
+  calibrating = false; calSamples = [];
+  $("calStatus").textContent = t("calDone");
+  $("calBar").style.width = "100%";
+  setTimeout(function(){
+    $("calOverlay").classList.remove("on");
+    awaitCenter = false; updateHint(); updateStatus();
+  }, 650);
+}
+$("calCancelBtn").addEventListener("click", function(){
+  calibrating = false; calSamples = [];
+  if(!baseline && smooth) baseline = {x:smooth.x, y:smooth.y};
+  $("calOverlay").classList.remove("on");
+});
+$("calBtn").addEventListener("click", beginCalibration);
+
+/* ============================================================
+   App entry / language / settings
+   ============================================================ */
+function enterApp(){
+  $("startScreen").style.display = "none";
+  $("app").classList.add("on");
+  render(); updateStatus(); updateHint();
+}
+
+$("startCamBtn").addEventListener("click", startCamera);
+$("startTapBtn").addEventListener("click", function(){
+  mode = "tap";
+  enterApp();
+});
+
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  $("appTitle").textContent = t("title");
+  $("appTagline").textContent = t("tagline");
+  var ol = $("stepsList"); ol.innerHTML = "";
+  t("steps").forEach(function(step){
+    var li = document.createElement("li"); li.textContent = step; ol.appendChild(li);
+  });
+  $("privacyText").textContent = t("privacy");
+  $("startCamBtn").textContent = t("startCam");
+  $("startTapBtn").textContent = t("startTap");
+  $("finePrint").textContent = t("fine");
+  $("langArBtn").setAttribute("aria-pressed", lang === "ar" ? "true" : "false");
+  $("langEnBtn").setAttribute("aria-pressed", lang === "en" ? "true" : "false");
+  $("langBtn").textContent = lang === "ar" ? "EN" : "عربي";
+  $("settingsTitle").textContent = t("settings");
+  $("settingsSub").textContent = t("settingsSub");
+  $("sensLabel").textContent = t("sens");
+  $("sensHint").textContent = t("sensHint");
+  $("dwellLabel").textContent = t("dwell");
+  $("dwellHint").textContent = t("dwellHint");
+  $("flipLabel").textContent = t("flip");
+  $("settingsCalBtn").textContent = t("recalibrate");
+  $("settingsCloseBtn").textContent = t("close");
+  updateSettingOutputs();
+  renderOfflinePill();
+  if(mode !== "start"){ render(); updateStatus(); }
+}
+function setLang(l){ lang = l; applyLang(); }
+$("langArBtn").addEventListener("click", function(){ setLang("ar"); });
+$("langEnBtn").addEventListener("click", function(){ setLang("en"); });
+$("langBtn").addEventListener("click", function(){ setLang(otherLang()); });
+
+function updateSettingOutputs(){
+  $("sensOut").textContent = sensitivity + " / 10";
+  $("dwellOut").textContent = (dwellMs / 1000).toFixed(1) + " " + t("seconds");
+}
+$("sensRange").addEventListener("input", function(e){
+  sensitivity = parseInt(e.target.value, 10); updateSettingOutputs();
+});
+$("dwellRange").addEventListener("input", function(e){
+  dwellMs = parseInt(e.target.value, 10); updateSettingOutputs();
+});
+$("flipCheck").addEventListener("change", function(e){ flipLR = e.target.checked; });
+
+$("settingsBtn").addEventListener("click", function(){
+  $("settingsOverlay").classList.add("on");
+});
+$("settingsCloseBtn").addEventListener("click", function(){
+  $("settingsOverlay").classList.remove("on");
+});
+$("settingsCalBtn").addEventListener("click", function(){
+  $("settingsOverlay").classList.remove("on");
+  beginCalibration();
+});
+
+/* ============================================================
+   Offline: cache the page + MediaPipe model on first load so
+   later opens need no wifi. The service worker (sw.js, hosted
+   next to this page) serves everything cache-first; the Cache
+   API prefetch below fills the same cache and drives the
+   "offline ready" indicator.
+   ============================================================ */
+var CACHE_NAME = "eye-talk-v1";
+var OFFLINE_FILES = [
+  MP_BASE + "/face_mesh.js",
+  MP_BASE + "/face_mesh.binarypb",
+  MP_BASE + "/face_mesh_solution_packed_assets_loader.js",
+  MP_BASE + "/face_mesh_solution_packed_assets.data",
+  MP_BASE + "/face_mesh_solution_simd_wasm_bin.js",
+  MP_BASE + "/face_mesh_solution_simd_wasm_bin.wasm"
+];
+var offlineState = "preparing"; // preparing | ready | unavailable
+function renderOfflinePill(){
+  var pill = $("offlinePill");
+  pill.className = offlineState;
+  pill.textContent = t("offline" + offlineState.charAt(0).toUpperCase() + offlineState.slice(1));
+}
+async function prepareOffline(){
+  if(!("caches" in window)){ offlineState = "unavailable"; renderOfflinePill(); return; }
+  renderOfflinePill();
+  try{
+    var cache = await caches.open(CACHE_NAME);
+    var urls = OFFLINE_FILES.slice();
+    try{ urls.push(new URL("./", window.location.href).href); }catch(e){}
+    var results = await Promise.all(urls.map(async function(url){
+      var hit = await cache.match(url, {ignoreSearch:true});
+      if(hit) return true;
+      try{ await cache.add(url); return true; }catch(e){ return false; }
+    }));
+    /* Ready only if every model file is cached (page entry is a bonus). */
+    var modelOk = results.slice(0, OFFLINE_FILES.length).every(Boolean);
+    offlineState = modelOk ? "ready" : "unavailable";
+  }catch(e){
+    offlineState = "unavailable";
+  }
+  renderOfflinePill();
+}
+if("serviceWorker" in navigator){
+  /* sw.js sits next to index.html on the hosted copy; where it is
+     absent (e.g. an embedded preview) this simply does nothing. */
+  navigator.serviceWorker.register("sw.js").catch(function(){});
+}
+prepareOffline();
+
+applyLang();
+render();
+})();
+</script>
+</body>
+</html>
