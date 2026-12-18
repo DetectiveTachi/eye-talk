@@ -31,7 +31,9 @@
   .startWrap{max-width:620px; margin:0 auto;}
   .eyeMark{display:flex; justify-content:center; margin:6px 0 2px;}
   h1{font-size:clamp(2.4rem,9vw,3.6rem); font-weight:900; text-align:center; margin:4px 0 0; line-height:1.15;}
-  .tagline{text-align:center; color:var(--muted); font-size:1.15rem; font-weight:600; margin:2px 0 18px;}
+  .tagline{text-align:center; color:var(--muted); font-size:1.15rem; font-weight:600; margin:2px 0 6px;}
+  #versionLabel{text-align:center; margin:0 0 16px;}
+  #versionLabel span{background:var(--accent); color:#111; font-weight:900; border-radius:999px; padding:3px 14px; font-size:.95rem;}
   .langRow{display:flex; gap:10px; justify-content:center; margin-bottom:18px;}
   .langBtn{
     background:var(--panel2); color:var(--ink); border:2px solid var(--line); border-radius:999px;
@@ -76,13 +78,20 @@
   #statusDot.good{background:var(--good);} #statusDot.warn{background:var(--warn);} #statusDot.bad{background:var(--bad);}
   #statusText{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .spacer{flex:1;}
-  #previewWrap{position:relative; width:64px; height:48px; border-radius:10px; overflow:hidden; background:#000; border:1px solid var(--line); flex:0 0 auto;}
-  #preview{width:100%; height:100%; object-fit:cover; transform:scaleX(-1); display:block;}
+  #previewWrap{position:relative; width:104px; height:78px; border-radius:12px; overflow:hidden; background:#000; border:2px solid var(--line); flex:0 0 auto;}
+  #preview{width:100%; height:100%; object-fit:fill; transform:scaleX(-1); display:block;}
+  #previewCanvas{position:absolute; inset:0; width:100%; height:100%; pointer-events:none;}
   .iconBtn{
     background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:12px;
     min-width:48px; min-height:48px; font-size:1.05rem; font-weight:800; padding:6px 12px;
     display:inline-flex; align-items:center; justify-content:center; gap:6px;
   }
+  #debugBar{
+    display:none; margin:0 12px 8px; background:#000; border:1px solid var(--line); border-radius:10px;
+    padding:6px 10px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.82rem; line-height:1.5;
+    color:#7be8b8; direction:ltr; text-align:left; white-space:pre-wrap; word-break:break-all;
+  }
+  #debugBar.on{display:block;}
   #messageBar{
     margin:2px 12px 10px; background:var(--panel); border:1px solid var(--line); border-radius:18px;
     padding:10px 16px; min-height:86px; display:flex; flex-direction:column; justify-content:center;
@@ -115,9 +124,7 @@
   .tile.sz-md .label{font-size:clamp(1.5rem,6vw,2.3rem);}
   .tile.sz-sm .label{font-size:clamp(1.25rem,5vw,1.9rem); letter-spacing:.04em; line-height:1.55;}
   .tile.gazed{border-color:var(--accent); filter:brightness(1.22);}
-  .tile .progress{
-    position:absolute; inset-inline:0; bottom:0; height:14px; background:rgba(0,0,0,.35);
-  }
+  .tile .progress{position:absolute; inset-inline:0; bottom:0; height:14px; background:rgba(0,0,0,.35);}
   .tile .progress i{display:block; height:100%; width:0%; background:var(--accent);}
   .tile.empty{background:var(--panel); border-color:var(--line); pointer-events:none;}
   #centerCell{
@@ -135,21 +142,77 @@
   #centerHint{font-weight:800; font-size:clamp(1rem,4.2vw,1.35rem); line-height:1.45; color:var(--ink);}
   #centerHint small{display:block; color:var(--muted); font-weight:700; font-size:.85em;}
 
-  /* ---------- Calibration / settings overlays ---------- */
+  /* ---------- Calibration (full screen, target at real edge) ---------- */
+  #calOverlay{
+    position:fixed; inset:0; z-index:35; display:none; background:var(--bg);
+  }
+  #calOverlay.on{display:block;}
+  #calLabel{
+    position:absolute; left:0; right:0; top:calc(env(safe-area-inset-top,0px) + 14px);
+    text-align:center; padding:0 16px; pointer-events:none;
+  }
+  #calLabel .big{font-size:clamp(1.8rem,8vw,2.8rem); font-weight:900; line-height:1.25;}
+  #calLabel .small{color:var(--muted); font-weight:700; font-size:1.05rem; margin-top:4px; line-height:1.5;}
+  #calTarget{
+    position:absolute; width:64px; height:64px; border-radius:50%;
+    background:var(--accent); border:6px solid #fff;
+    box-shadow:0 0 0 14px rgba(255,214,10,.20), 0 0 44px rgba(255,214,10,.85);
+    transform:translate(-50%,-50%); transition:left .35s ease, top .35s ease;
+  }
+  #calTarget.settle{animation:calPulse .7s ease-in-out infinite alternate;}
+  @keyframes calPulse{from{scale:.82;} to{scale:1.12;}}
+  @media (prefers-reduced-motion: reduce){ #calTarget.settle{animation:none;} #calTarget{transition:none;} }
+  #calBottom{
+    position:absolute; left:0; right:0;
+    bottom:calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 14px);
+    padding:0 16px; text-align:center;
+  }
+  #calStepDots{font-size:1.3rem; letter-spacing:.35em; margin-bottom:8px; color:var(--muted);}
+  #calStepDots b{color:var(--accent);}
+  #calBarWrap{height:14px; background:var(--panel2); border-radius:999px; overflow:hidden; margin:0 auto 8px; max-width:480px;}
+  #calBar{height:100%; width:0%; background:var(--good);}
+  #calStatus{font-weight:800; font-size:1.05rem; margin-bottom:12px; min-height:1.4em;}
+  .calBtnRow{display:flex; gap:10px; justify-content:center; flex-wrap:wrap;}
+  .calBtn{
+    background:var(--panel2); color:var(--ink); border:2px solid var(--line); border-radius:14px;
+    padding:12px 22px; font-size:1.05rem; font-weight:800; min-height:52px;
+  }
+
+  /* ---------- Test overlay ---------- */
   .overlay{
     position:fixed; inset:0; z-index:30; display:none; align-items:center; justify-content:center;
-    background:rgba(5,8,11,.88); padding:20px;
+    background:rgba(5,8,11,.92); padding:16px;
   }
   .overlay.on{display:flex;}
   .sheet{
-    background:var(--panel); border:1px solid var(--line); border-radius:24px; padding:24px;
-    width:100%; max-width:520px; max-height:92dvh; overflow-y:auto;
+    background:var(--panel); border:1px solid var(--line); border-radius:24px; padding:22px;
+    width:100%; max-width:540px; max-height:94dvh; overflow-y:auto;
   }
   .sheet h2{margin:0 0 6px; font-size:1.7rem; font-weight:900;}
-  .sheet p{color:var(--muted); font-weight:600; line-height:1.7; margin:0 0 16px;}
-  #calDot{width:34px; height:34px; border-radius:50%; background:var(--accent); margin:18px auto; box-shadow:0 0 0 10px rgba(255,214,10,.18), 0 0 34px rgba(255,214,10,.8);}
-  #calBarWrap{height:14px; background:var(--panel2); border-radius:999px; overflow:hidden; margin-bottom:8px;}
-  #calBar{height:100%; width:0%; background:var(--good);}
+  .sheet p{color:var(--muted); font-weight:600; line-height:1.7; margin:0 0 14px;}
+  #testGrid{
+    display:grid; gap:10px; margin-bottom:14px; direction:ltr;
+    grid-template-columns:1fr 1fr 1fr; grid-template-rows:84px 84px 84px;
+    grid-template-areas:". up ." "left mid right" ". down .";
+  }
+  .testCell{
+    border-radius:18px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    font-weight:900; font-size:1.25rem; color:#fff; border:4px solid transparent; text-align:center; line-height:1.2;
+  }
+  .testCell .tick{font-size:1rem; min-height:1.2em;}
+  .testCell[data-dir="top"]{grid-area:up; background:var(--top);}
+  .testCell[data-dir="right"]{grid-area:right; background:var(--right);}
+  .testCell[data-dir="bottom"]{grid-area:down; background:var(--bottom);}
+  .testCell[data-dir="left"]{grid-area:left; background:var(--left);}
+  .testCell.active{border-color:var(--accent); filter:brightness(1.3);}
+  #testMid{grid-area:mid; background:var(--panel2); border:1px dashed var(--line); border-radius:18px;
+    display:flex; align-items:center; justify-content:center; font-weight:800; color:var(--muted); text-align:center; padding:6px;}
+  #calSummary{
+    background:#000; border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:14px;
+    font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.85rem; line-height:1.6; color:#7be8b8;
+    direction:ltr; text-align:left; white-space:pre-wrap; word-break:break-word;
+  }
+  #calWarn{color:#ffd97a; font-weight:800; line-height:1.7; margin-bottom:14px; display:none;}
   .field{margin-bottom:20px;}
   .field label{display:flex; justify-content:space-between; font-weight:800; font-size:1.08rem; margin-bottom:8px; gap:10px;}
   .field label output{color:var(--accent);}
@@ -176,6 +239,7 @@
     </div>
     <h1 id="appTitle">عين تتكلم</h1>
     <p class="tagline" id="appTagline">التواصل بالنظر فقط — بدون لمس</p>
+    <p id="versionLabel"><span dir="ltr">v2 — new tracking</span></p>
 
     <div class="langRow" role="group" aria-label="Language / اللغة">
       <button type="button" class="langBtn" id="langArBtn" aria-pressed="true">العربية</button>
@@ -204,13 +268,18 @@
   <header>
     <div id="status"><span id="statusDot"></span><span id="statusText"></span></div>
     <div class="spacer"></div>
-    <div id="previewWrap" hidden><video id="preview" playsinline muted autoplay></video></div>
+    <div id="previewWrap" hidden>
+      <video id="preview" playsinline muted autoplay></video>
+      <canvas id="previewCanvas" width="208" height="156"></canvas>
+    </div>
     <button type="button" class="iconBtn" id="calBtn" aria-label="Calibrate">◎</button>
     <button type="button" class="iconBtn" id="langBtn" aria-label="Language">EN</button>
     <button type="button" class="iconBtn" id="settingsBtn" aria-label="Settings">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 15.5A3.5 3.5 0 1 0 12 8.5a3.5 3.5 0 0 0 0 7Z" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.65 0-1.27.4-1.51 1Z" stroke="currentColor" stroke-width="1.6"/></svg>
     </button>
   </header>
+
+  <div id="debugBar" dir="ltr"></div>
 
   <div id="messageBar" aria-live="polite">
     <div id="contextLine"></div>
@@ -231,14 +300,40 @@
 </main>
 
 <!-- ===================== CALIBRATION ===================== -->
-<div class="overlay" id="calOverlay" role="dialog" aria-modal="true">
-  <div class="sheet" style="text-align:center">
-    <h2 id="calTitle"></h2>
-    <p id="calText"></p>
-    <div id="calDot" aria-hidden="true"></div>
+<div id="calOverlay" role="dialog" aria-modal="true">
+  <div id="calLabel">
+    <div class="big" id="calBig"></div>
+    <div class="small" id="calSmall"></div>
+  </div>
+  <div id="calTarget" aria-hidden="true"></div>
+  <div id="calBottom">
+    <div id="calStepDots" aria-hidden="true"></div>
     <div id="calBarWrap"><div id="calBar"></div></div>
-    <p id="calStatus" style="margin:0"></p>
-    <button type="button" class="bigBtn ghostBtn" id="calCancelBtn" style="margin-top:16px"></button>
+    <div id="calStatus"></div>
+    <div class="calBtnRow">
+      <button type="button" class="calBtn" id="calSkipBtn"></button>
+      <button type="button" class="calBtn" id="calRetryBtn"></button>
+      <button type="button" class="calBtn" id="calCancelBtn"></button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== TEST ===================== -->
+<div class="overlay" id="testOverlay" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <h2 id="testTitle"></h2>
+    <p id="testSub"></p>
+    <div id="testGrid">
+      <div class="testCell" data-dir="top"><span data-name></span><span class="tick"></span></div>
+      <div class="testCell" data-dir="left"><span data-name></span><span class="tick"></span></div>
+      <div id="testMid"></div>
+      <div class="testCell" data-dir="right"><span data-name></span><span class="tick"></span></div>
+      <div class="testCell" data-dir="bottom"><span data-name></span><span class="tick"></span></div>
+    </div>
+    <div id="calWarn"></div>
+    <div id="calSummary" dir="ltr"></div>
+    <button type="button" class="bigBtn ghostBtn" id="testRecalBtn"></button>
+    <button type="button" class="bigBtn" id="testDoneBtn" style="background:var(--accent);color:#111"></button>
   </div>
 </div>
 
@@ -261,6 +356,7 @@
     </div>
 
     <label class="checkRow"><input type="checkbox" id="flipCheck"><span id="flipLabel"></span></label>
+    <label class="checkRow"><input type="checkbox" id="debugCheck"><span id="debugLabel"></span></label>
 
     <button type="button" class="bigBtn ghostBtn" id="settingsCalBtn"></button>
     <button type="button" class="bigBtn" id="settingsCloseBtn" style="background:var(--accent);color:#111"></button>
@@ -272,27 +368,40 @@
 "use strict";
 
 /* ============================================================
-   Eye Talk prototype — gaze communication with a phone camera.
+   Eye Talk v2 — gaze communication with a phone camera.
    Everything runs on-device: camera frames are processed in
    this page and never recorded or sent anywhere.
+
+   v2 tracking rebuild:
+   - Signal: iris position as a ratio between the eye corners
+     (horizontal) and between upper/lower eyelids (vertical),
+     averaged over both eyes. Scale-invariant, and vertical is
+     no longer divided by eye width (which made up/down nearly
+     unreachable in v1).
+   - 5-point calibration (center/left/right/up/down) learns the
+     user's personal range per direction; thresholds sit at
+     ~40% of that measured range.
+   - 1280x720 camera, adaptive smoothing, blink + outlier
+     rejection, direction hysteresis, 150ms stability gate.
    ============================================================ */
 
 var MP_VERSION = "0.4.1633559619";
 var MP_BASE = "https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@" + MP_VERSION;
+var STORE_KEY = "eye-talk-v2";
 
 /* ---------------- i18n ---------------- */
 var STR = {
   ar: {
     title:"عين تتكلم", tagline:"التواصل بالنظر فقط — بدون لمس",
     steps:[
-      "ثبّت الهاتف أمام الوجه مباشرة، على بُعد ذراع تقريباً، وفي إضاءة جيدة.",
+      "ثبّت الهاتف أمام الوجه مباشرة، على بُعد ذراع تقريباً، وفي إضاءة جيدة على الوجه.",
       "ابقِ الرأس ثابتاً وحرّك العينين فقط.",
-      "انظر إلى أحد الخيارات الأربعة الكبيرة وثبّت نظرك عليه حتى يمتلئ الشريط الأصفر.",
-      "بعد كل اختيار، انظر إلى الوسط لحظة حتى يصبح جاهزاً للاختيار التالي."
+      "عند البدء، انظر إلى النقطة الصفراء في الوسط ثم اليسار واليمين والأعلى والأسفل — هكذا يتعلم التطبيق مدى حركة عينيك.",
+      "بعدها انظر إلى أحد الخيارات الأربعة الكبيرة وثبّت نظرك حتى يمتلئ الشريط الأصفر، ثم انظر إلى الوسط لحظة قبل الاختيار التالي."
     ],
     privacy:"الكاميرا تعمل على هذا الجهاز فقط. لا يتم تسجيل أي شيء ولا إرساله إلى أي مكان.",
     startCam:"📷  ابدأ بالكاميرا", startTap:"تجربة باللمس فقط (بدون كاميرا)",
-    fine:"نموذج تجريبي للتواصل، وليس جهازاً طبياً أو للطوارئ. أول فتح يحتاج إنترنت مرة واحدة لتحميل نموذج تتبّع العين (نحو ١١ ميغابايت)، وبعدها يعمل بدون واي فاي نهائياً.",
+    fine:"نموذج تجريبي للتواصل، وليس جهازاً طبياً أو للطوارئ. أول فتح يحتاج إنترنت مرة واحدة لتحميل نموذج تتبّع العين (نحو ١١ ميغابايت)، وبعدها يعمل بدون واي فاي نهائياً. تُحفظ المعايرة والإعدادات على هذا الجهاز فقط.",
     offlinePreparing:"جارٍ تجهيز العمل بدون إنترنت… لا تغلق الصفحة",
     offlineReady:"✓ جاهز للعمل بدون إنترنت",
     offlineUnavailable:"يحتاج إنترنت مرة واحدة أولاً ليصبح جاهزاً بدون إنترنت",
@@ -305,14 +414,22 @@ var STR = {
     lookChoice:"انظر إلى خيار", lookChoiceSub:"وثبّت نظرك عليه",
     faceLostHint:"لا أرى الوجه", faceLostSub:"قرّب الهاتف أو حسّن الإضاءة",
     tapHint:"المس خياراً", tapSub:"وضع التجربة باللمس",
-    calTitle:"المعايرة", calText:"انظر مباشرة إلى النقطة الصفراء في الوسط، وابقِ رأسك ثابتاً.",
-    calWaiting:"بانتظار ظهور الوجه…", calCollecting:"جارٍ القياس… ثبّت نظرك",
-    calDone:"تمت المعايرة ✓", cancel:"إلغاء",
-    settings:"إعدادات المساعد", settingsSub:"لضبط الحساسية بما يناسب المستخدم. تُحفظ أثناء هذه الجلسة فقط.",
+    calCenter:"انظر إلى الوسط", calLeft:"انظر إلى اليسار", calRight:"انظر إلى اليمين",
+    calUp:"انظر إلى الأعلى", calDown:"انظر إلى الأسفل",
+    calSmall:"ابقِ رأسك ثابتاً، وحرّك عينيك فقط نحو النقطة الصفراء وثبّت نظرك عليها.",
+    calSettle:"استعد… انظر إلى النقطة", calCollecting:"ثبّت نظرك… جارٍ القياس",
+    calWaitingFace:"لا أرى الوجه — قرّب الهاتف أو حسّن الإضاءة",
+    calWeakNote:"حركة ضعيفة في هذا الاتجاه — سنستخدم تقديراً من الاتجاه المقابل. جرّب إعادة المعايرة بإضاءة أفضل إن لم يعمل.",
+    skip:"تخطي", retry:"إعادة هذا الاتجاه", cancel:"إلغاء",
+    testTitle:"اختبر التتبّع", testSub:"انظر يساراً ويميناً وأعلى وأسفل. يجب أن يضيء كل مربع ويظهر ✓. إذا لم يستجب اتجاه، أعد المعايرة أو ارفع الحساسية من الإعدادات.",
+    testMid:"انظر حولك", done:"تم — ابدأ التواصل", recalibrate:"إعادة المعايرة ◎",
+    dirNames:{top:"أعلى ↑", right:"يمين →", bottom:"أسفل ↓", left:"يسار ←"},
+    settings:"إعدادات المساعد", settingsSub:"لضبط الحساسية بما يناسب المستخدم. تُحفظ على هذا الجهاز.",
     sens:"حساسية النظر", sensHint:"أعلى = حركة عين أصغر تكفي للاختيار. إذا كان الاختيار يحدث بالخطأ، خفّضها.",
     dwell:"مدة تثبيت النظر للاختيار", dwellHint:"أطول = أخطاء أقل، لكن أبطأ. ابدأ بـ ١٫٢ ثانية.",
     seconds:"ثانية", flip:"عكس اليمين واليسار (إذا كان الاتجاه معكوساً على هذا الجهاز)",
-    recalibrate:"إعادة المعايرة ◎", close:"إغلاق",
+    debug:"إظهار أرقام التتبّع (للتجربة والتشخيص)",
+    close:"إغلاق",
     home:"الرئيسية", need:"أحتاج", feel:"أشعر", spell:"الكتابة", controls:"أدوات الكتابة", more:"المزيد",
     promptHome:"ماذا تريد أن تقول؟", promptNeed:"ماذا تحتاج؟", promptFeel:"كيف تشعر؟",
     promptSpell:"اختر مجموعة الحروف", promptControls:"أدوات الكتابة",
@@ -321,14 +438,14 @@ var STR = {
   en: {
     title:"Eye Talk", tagline:"Communicate with your eyes only — no touch",
     steps:[
-      "Mount the phone right in front of the face, about an arm's length away, in good light.",
+      "Mount the phone right in front of the face, about an arm's length away, with good light on the face.",
       "Keep the head still and move only the eyes.",
-      "Look at one of the four big choices and hold your gaze until the yellow bar fills.",
-      "After each choice, look back to the center for a moment to get ready for the next one."
+      "At the start, look at the yellow dot in the center, then left, right, up and down — this teaches the app your personal eye range.",
+      "Then look at one of the four big choices and hold your gaze until the yellow bar fills, then glance back to the center before the next choice."
     ],
     privacy:"The camera runs on this device only. Nothing is recorded or sent anywhere.",
     startCam:"📷  Start with camera", startTap:"Try with tap only (no camera)",
-    fine:"A communication prototype, not a medical or emergency device. The first open needs internet once to download the eye-tracking model (about 11 MB); after that it works with no wifi at all.",
+    fine:"A communication prototype, not a medical or emergency device. The first open needs internet once to download the eye-tracking model (about 11 MB); after that it works with no wifi at all. Calibration and settings are saved on this device only.",
     offlinePreparing:"Preparing offline use… keep this page open",
     offlineReady:"✓ Ready to work offline",
     offlineUnavailable:"Needs internet once first to become offline-ready",
@@ -341,14 +458,22 @@ var STR = {
     lookChoice:"Look at a choice", lookChoiceSub:"and hold your gaze on it",
     faceLostHint:"I can't see the face", faceLostSub:"Move the phone closer or improve the light",
     tapHint:"Tap a choice", tapSub:"tap test mode",
-    calTitle:"Calibration", calText:"Look straight at the yellow dot in the center, and keep your head still.",
-    calWaiting:"Waiting for the face…", calCollecting:"Measuring… hold your gaze",
-    calDone:"Calibrated ✓", cancel:"Cancel",
-    settings:"Caregiver settings", settingsSub:"Tune sensitivity for the user. Kept for this session only.",
+    calCenter:"Look at the center", calLeft:"Look LEFT", calRight:"Look RIGHT",
+    calUp:"Look UP", calDown:"Look DOWN",
+    calSmall:"Keep your head still. Move only your eyes to the yellow dot and hold them there.",
+    calSettle:"Get ready… look at the dot", calCollecting:"Hold your gaze… measuring",
+    calWaitingFace:"I can't see the face — move closer or improve the light",
+    calWeakNote:"Weak movement measured in one direction — using an estimate from the opposite direction. Recalibrate in better light if it doesn't respond.",
+    skip:"Skip", retry:"Retry this direction", cancel:"Cancel",
+    testTitle:"Test the tracking", testSub:"Look left, right, up and down. Each box should light up and get a ✓. If a direction doesn't respond, recalibrate or raise sensitivity in settings.",
+    testMid:"Look around", done:"Done — start communicating", recalibrate:"Recalibrate ◎",
+    dirNames:{top:"UP ↑", right:"RIGHT →", bottom:"DOWN ↓", left:"LEFT ←"},
+    settings:"Caregiver settings", settingsSub:"Tune sensitivity for the user. Saved on this device.",
     sens:"Gaze sensitivity", sensHint:"Higher = a smaller eye movement selects. If selections happen by mistake, lower it.",
     dwell:"Hold time to select", dwellHint:"Longer = fewer mistakes, but slower. Start at 1.2 seconds.",
     seconds:"s", flip:"Flip left/right (if directions are reversed on this device)",
-    recalibrate:"Recalibrate ◎", close:"Close",
+    debug:"Show tracking numbers (testing / diagnosis)",
+    close:"Close",
     home:"Home", need:"I need", feel:"I feel", spell:"Spelling", controls:"Writing tools", more:"More",
     promptHome:"What do you want to say?", promptNeed:"What do you need?", promptFeel:"How do you feel?",
     promptSpell:"Pick a letter group", promptControls:"Writing tools",
@@ -419,8 +544,6 @@ var LETTERS = {
   ar: "ابتثجحخدذرزسشصضطظعغفقكلمنهويةى".split(""),
   en: "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")
 };
-
-/* Split an array into n chunks as equal as possible. */
 function chunk(arr, n){
   var out = [], per = Math.ceil(arr.length / n), i;
   for(i = 0; i < arr.length; i += per) out.push(arr.slice(i, i + per));
@@ -430,26 +553,70 @@ function chunk(arr, n){
 /* ---------------- State ---------------- */
 var lang = "ar";
 var mode = "start";            // start | camera | tap
-var stack = [{screen:"home"}]; // navigation stack of screen descriptors
+var stack = [{screen:"home"}];
 var composed = "";
 var lastPhrase = "";
 var sensitivity = 5;           // 1..10
 var dwellMs = 1200;
 var flipLR = false;
+var showDebug = true;          // default ON for this test build
 
-var faceMesh = null, stream = null, sending = false, rafId = null;
+/* Calibration: center signal + measured range per direction.
+   Signal space: x ratio-based, +x = looking right; y ratio-based,
+   +y = looking down. Ranges are positive distances from center. */
+var DEFAULT_CAL = {
+  center:{x:0, y:0.5},
+  ranges:{left:0.16, right:0.16, top:0.32, bottom:0.32},
+  weak:{}
+};
+var calibration = null;        // null until calibrated/loaded
+
+var faceMesh = null, stream = null, sending = false;
 var faceSeen = false, lastFaceAt = 0, firstResult = false;
-var smooth = null;             // smoothed raw eye offset {x,y}
-var baseline = null;           // calibrated neutral offset {x,y}
-var calibrating = false, calSamples = [];
-var gazeDir = "center";        // center|top|right|bottom|left
-var gazeVec = {x:0, y:0};      // normalized, for the center dot
+var smooth = null;             // smoothed signal {x,y}
+var rawSignal = null;          // last raw signal (for debug)
+var outlierStreak = 0, lastOutlier = null;
+var fps = 0, lastResultAt = 0;
+var gazeDir = "center";        // stable direction (drives dwell)
+var pendingDir = "center", pendingSince = 0;
+var gazeNorm = {x:0, y:0};     // normalized: ±1 = calibrated extreme
 var dwellTarget = null, dwellStart = 0;
 var awaitCenter = false, centerSince = 0;
+var testing = false, testHit = {};
 
 function $(id){ return document.getElementById(id); }
 function t(key){ return STR[lang][key]; }
 function otherLang(){ return lang === "ar" ? "en" : "ar"; }
+function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+function median(arr){
+  var s = arr.slice().sort(function(a,b){ return a-b; });
+  var m = Math.floor(s.length/2);
+  return s.length % 2 ? s[m] : (s[m-1]+s[m])/2;
+}
+
+/* ---------------- Persistence (this device only) ---------------- */
+function saveState(){
+  try{
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      lang:lang, sensitivity:sensitivity, dwellMs:dwellMs,
+      flipLR:flipLR, showDebug:showDebug, calibration:calibration
+    }));
+  }catch(e){}
+}
+function loadState(){
+  try{
+    var raw = localStorage.getItem(STORE_KEY);
+    if(!raw) return;
+    var s = JSON.parse(raw);
+    if(s.lang === "ar" || s.lang === "en") lang = s.lang;
+    if(typeof s.sensitivity === "number") sensitivity = clamp(s.sensitivity,1,10);
+    if(typeof s.dwellMs === "number") dwellMs = clamp(s.dwellMs,600,2500);
+    flipLR = !!s.flipLR;
+    if(typeof s.showDebug === "boolean") showDebug = s.showDebug;
+    if(s.calibration && s.calibration.center && s.calibration.ranges) calibration = s.calibration;
+  }catch(e){}
+}
+loadState();
 
 /* ============================================================
    Screen rendering
@@ -507,7 +674,6 @@ function render(){
   POSITIONS.forEach(function(pos, i){
     var el = tileEls[pos], choice = currentChoices[i];
     el.classList.remove("gazed","empty","sz-xl","sz-lg","sz-md","sz-sm");
-    var bar = el.querySelector(".progress i");
     if(!choice){
       el.classList.add("empty");
       el.innerHTML = '<span class="label"></span><span class="progress"><i></i></span>';
@@ -527,10 +693,8 @@ function render(){
     var prog = document.createElement("span"); prog.className = "progress";
     prog.innerHTML = "<i></i>"; el.appendChild(prog);
     el.setAttribute("aria-label", lab.main);
-    if(bar) bar.style.width = "0%";
   });
 
-  /* Message bar */
   var contextKey = "home", promptKey = "promptHome";
   if(desc.screen === "spellRoot" || desc.screen === "letterGroup"){
     contextKey = "spell"; promptKey = "promptSpell";
@@ -568,7 +732,7 @@ function speak(text){
     var voice = voices.filter(function(v){ return v.lang && v.lang.toLowerCase().indexOf(want) === 0; })[0];
     if(voice) u.voice = voice;
     window.speechSynthesis.speak(u);
-  }catch(e){ /* speech is best-effort */ }
+  }catch(e){}
 }
 if("speechSynthesis" in window){
   window.speechSynthesis.getVoices();
@@ -580,7 +744,6 @@ if("speechSynthesis" in window){
    ============================================================ */
 function goHome(){ stack = [{screen:"home"}]; }
 function goSpellRoot(){
-  /* Trim back to the spelling root, keeping it on the stack. */
   while(stack.length && currentScreen().screen !== "spellRoot") stack.pop();
   if(!stack.length) stack = [{screen:"home"},{screen:"spellRoot"}];
 }
@@ -593,142 +756,237 @@ function select(choice){
       speak(choice[lang]);
       goHome();
       break;
-    case "go":
-      stack.push({screen:choice.screen});
-      break;
-    case "back":
-      if(stack.length > 1) stack.pop();
-      break;
-    case "letterGroup":
-      stack.push({screen:"letterGroup", letters:choice.letters});
-      break;
-    case "letter":
-      composed += choice.ch;
-      goSpellRoot();
-      break;
+    case "go": stack.push({screen:choice.screen}); break;
+    case "back": if(stack.length > 1) stack.pop(); break;
+    case "letterGroup": stack.push({screen:"letterGroup", letters:choice.letters}); break;
+    case "letter": composed += choice.ch; goSpellRoot(); break;
     case "space":
       if(composed && !composed.endsWith(" ")) composed += " ";
-      goSpellRoot();
-      break;
-    case "delete":
-      composed = composed.slice(0, -1);
-      goSpellRoot();
-      break;
-    case "clear":
-      composed = "";
-      goSpellRoot();
-      break;
+      goSpellRoot(); break;
+    case "delete": composed = composed.slice(0, -1); goSpellRoot(); break;
+    case "clear": composed = ""; goSpellRoot(); break;
     case "speakMsg":
       if(composed.trim()){ speak(composed); lastPhrase = composed; }
-      goSpellRoot();
-      break;
+      goSpellRoot(); break;
     case "punctChar":
       composed += (lang === "ar" ? choice.chAr : choice.chEn);
-      goSpellRoot();
-      break;
-    case "backToSpell":
-      goSpellRoot();
-      break;
-    case "goHome":
-      goHome();
-      break;
+      goSpellRoot(); break;
+    case "backToSpell": goSpellRoot(); break;
+    case "goHome": goHome(); break;
   }
   render();
 }
 
 POSITIONS.forEach(function(pos, i){
   tileEls[pos].addEventListener("click", function(){
-    if(mode === "start") return;
+    if(mode === "start" || calibrating || testing) return;
     select(currentChoices[i]);
   });
 });
 
 /* ============================================================
-   Gaze computation
-   Iris offset from eye center, normalized by eye width,
-   averaged over both eyes. Raw camera image: the user's left
-   appears on the image's right, so X is inverted to get the
-   user's own left/right. Y down is positive.
+   Gaze signal
+   Per eye:
+     xRatio = iris x between the two eye corners (0..1 in image
+       space; increases as the user looks to THEIR left, because
+       the front camera mirrors them)
+     yRatio = iris y between upper and lower eyelid landmarks
+       (increases looking down)
+   Signal: x = 0.5 - mean(xRatio)  (+ = user looking right)
+           y = mean(yRatio)        (+ = user looking down)
    ============================================================ */
-function eyeOffset(lm, irisIdx, cornerA, cornerB){
-  var iris = lm[irisIdx], a = lm[cornerA], b = lm[cornerB];
-  var width = Math.abs(b.x - a.x) || 0.001;
+var EYES = [
+  {iris:468, cornerA:33,  cornerB:133, lidTop:159, lidBottom:145},
+  {iris:473, cornerA:362, cornerB:263, lidTop:386, lidBottom:374}
+];
+
+function computeSignal(lm){
+  var xs = [], ys = [], points = [];
+  for(var i = 0; i < EYES.length; i++){
+    var e = EYES[i];
+    var iris = lm[e.iris], a = lm[e.cornerA], b = lm[e.cornerB];
+    var top = lm[e.lidTop], bot = lm[e.lidBottom];
+    var width = b.x - a.x;
+    var height = bot.y - top.y;
+    if(Math.abs(width) < 0.005) continue;
+    /* Blink / closed eye: lid gap collapses. Skip that eye; if both
+       are closed the frame is rejected and the last gaze holds. */
+    var openness = Math.abs(height) / Math.abs(width);
+    if(openness < 0.09 || height <= 0.001) continue;
+    var xr = (iris.x - a.x) / width;
+    var yr = (iris.y - top.y) / height;
+    if(xr < -0.6 || xr > 1.6 || yr < -1.2 || yr > 2.2) continue;
+    xs.push(xr); ys.push(yr);
+    points.push({x:iris.x, y:iris.y, ax:a.x, ay:a.y, bx:b.x, by:b.y});
+  }
+  if(!xs.length) return null;
+  var mx = xs.reduce(function(s,v){return s+v;},0) / xs.length;
+  var my = ys.reduce(function(s,v){return s+v;},0) / ys.length;
+  return {x:0.5 - mx, y:my, points:points};
+}
+
+function activeCal(){ return calibration || DEFAULT_CAL; }
+
+/* Sensitivity scales the enter threshold: sens 5 = 40% of range. */
+function enterFrac(){
+  return 0.40 * Math.pow(0.88, sensitivity - 5);
+}
+
+function normalize(sig){
+  var cal = activeCal();
+  var dx = sig.x - cal.center.x;
+  var dy = sig.y - cal.center.y;
+  if(flipLR) dx = -dx;
+  var rangeX = dx >= 0
+    ? (flipLR ? cal.ranges.left : cal.ranges.right)
+    : (flipLR ? cal.ranges.right : cal.ranges.left);
+  var rangeY = dy >= 0 ? cal.ranges.bottom : cal.ranges.top;
   return {
-    x: (iris.x - (a.x + b.x) / 2) / width,
-    y: (iris.y - (a.y + b.y) / 2) / width
+    x: dx / Math.max(0.02, rangeX),
+    y: dy / Math.max(0.02, rangeY),
+    dx:dx, dy:dy
   };
 }
 
+/* Direction with hysteresis: entering a direction needs the full
+   threshold; leaving it only needs 62% of it, so the highlight
+   doesn't flicker at the boundary. A competing direction must
+   clearly dominate before it steals the current one. */
+function candidateDirection(n){
+  var enter = enterFrac(), exit = enter * 0.62;
+  var ax = Math.abs(n.x), ay = Math.abs(n.y);
+  var cand, mag, other;
+  if(ax >= ay){ cand = n.x > 0 ? "right" : "left"; mag = ax; other = ay; }
+  else { cand = n.y > 0 ? "bottom" : "top"; mag = ay; other = ax; }
+
+  if(gazeDir !== "center"){
+    var curMag = gazeDir === "right" ? n.x
+               : gazeDir === "left" ? -n.x
+               : gazeDir === "bottom" ? n.y : -n.y;
+    if(curMag > exit){
+      if(cand !== gazeDir && mag > enter && mag > curMag * 1.3 && mag > other * 1.15) return cand;
+      return gazeDir;
+    }
+  }
+  if(mag > enter && mag >= other * 1.05) return cand;
+  return "center";
+}
+
 function onResults(results){
+  var now = Date.now();
+  if(lastResultAt){
+    var inst = 1000 / Math.max(1, now - lastResultAt);
+    fps = fps ? fps * 0.85 + inst * 0.15 : inst;
+  }
+  lastResultAt = now;
   firstResult = true;
+
   var lm = results.multiFaceLandmarks && results.multiFaceLandmarks[0];
   if(!lm || lm.length < 478){
-    if(faceSeen && Date.now() - lastFaceAt > 600) faceSeen = false;
+    if(now - lastFaceAt > 600) faceSeen = false;
+    drawPreview(null);
     updateStatus(); updateHint();
     return;
   }
-  faceSeen = true; lastFaceAt = Date.now();
-
-  var e1 = eyeOffset(lm, 468, 33, 133);   // iris + eye corners
-  var e2 = eyeOffset(lm, 473, 362, 263);
-  var raw = {x:(e1.x + e2.x) / 2, y:(e1.y + e2.y) / 2};
-
-  if(!smooth) smooth = raw;
-  var alpha = 0.35;
-  smooth = {
-    x: smooth.x + alpha * (raw.x - smooth.x),
-    y: smooth.y + alpha * (raw.y - smooth.y)
-  };
-
-  if(calibrating){
-    calSamples.push({x:smooth.x, y:smooth.y});
-    $("calBar").style.width = Math.min(100, calSamples.length / 25 * 100) + "%";
-    $("calStatus").textContent = t("calCollecting");
-    if(calSamples.length >= 25) finishCalibration();
+  var sig = computeSignal(lm);
+  if(!sig){
+    /* Blink or bad frame: hold last gaze briefly, don't guess. */
+    drawPreview(null);
     return;
   }
-  if(!baseline) baseline = {x:smooth.x, y:smooth.y};
+  faceSeen = true; lastFaceAt = now;
+  rawSignal = sig;
+  drawPreview(sig.points);
 
-  var dx = -(smooth.x - baseline.x);        // + = user looking right
-  var dy =  (smooth.y - baseline.y);        // + = user looking down
-  if(flipLR) dx = -dx;
-
-  var threshX = 0.115 - (sensitivity - 1) * (0.07 / 9);  // 0.115 … 0.045
-  var threshY = threshX * 0.8;
-  var nx = dx / threshX, ny = dy / threshY;
-  gazeVec = {x:Math.max(-1.4, Math.min(1.4, nx)), y:Math.max(-1.4, Math.min(1.4, ny))};
-
-  var ax = Math.abs(nx), ay = Math.abs(ny);
-  var dir = "center";
-  if(Math.max(ax, ay) >= 1){
-    if(ax >= ay) dir = nx > 0 ? "right" : "left";
-    else dir = ny > 0 ? "bottom" : "top";
-    /* Near a diagonal, keep the previous direction to avoid jitter. */
-    if(gazeDir !== "center" && gazeDir !== dir &&
-       Math.min(ax, ay) / Math.max(ax, ay) > 0.82){
-      dir = gazeDir;
-    }
+  /* Outlier rejection: a single-frame teleport is ignored; if the
+     new position persists for 3 frames it's a real saccade. */
+  if(smooth){
+    var jumpX = Math.abs(sig.x - smooth.x), jumpY = Math.abs(sig.y - smooth.y);
+    if(jumpX > 0.30 || jumpY > 0.85){
+      if(lastOutlier && Math.abs(sig.x - lastOutlier.x) < 0.08 &&
+         Math.abs(sig.y - lastOutlier.y) < 0.25) outlierStreak++;
+      else outlierStreak = 1;
+      lastOutlier = sig;
+      if(outlierStreak < 3) return;
+      smooth = {x:sig.x, y:sig.y};
+      outlierStreak = 0; lastOutlier = null;
+    } else { outlierStreak = 0; lastOutlier = null; }
   }
-  gazeDir = dir;
+
+  /* Adaptive smoothing: gentle near center (kills jitter), fast on
+     big movements (no lag when the user actually looks over). */
+  if(!smooth) smooth = {x:sig.x, y:sig.y};
+  var dist = Math.sqrt(Math.pow((sig.x - smooth.x) * 2, 2) + Math.pow(sig.y - smooth.y, 2));
+  var alpha = clamp(0.16 + dist * 1.5, 0.16, 0.72);
+  smooth = {
+    x: smooth.x + alpha * (sig.x - smooth.x),
+    y: smooth.y + alpha * (sig.y - smooth.y)
+  };
+
+  if(calibrating){ calFeed(smooth); return; }
+
+  var n = normalize(smooth);
+  gazeNorm = {x:n.x, y:n.y};
+
+  /* Stability gate: a new direction must hold ~150ms before it
+     counts, so a glance passing through a tile never starts dwell. */
+  var cand = candidateDirection(n);
+  if(cand !== pendingDir){ pendingDir = cand; pendingSince = now; }
+  var needMs = cand === "center" ? 80 : 150;
+  if(gazeDir !== cand && now - pendingSince >= needMs){
+    gazeDir = cand;
+    if(testing && gazeDir !== "center") markTestHit(gazeDir);
+  }
   updateStatus();
+}
+
+/* Iris dots on the camera preview so the user can see the lock.
+   Video is mirrored (scaleX(-1)), so x is flipped here to match. */
+function drawPreview(points){
+  var cv = $("previewCanvas");
+  if(!cv || $("previewWrap").hidden) return;
+  var ctx = cv.getContext("2d");
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  if(!points) return;
+  points.forEach(function(p){
+    ctx.strokeStyle = "rgba(255,214,10,.85)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo((1 - p.ax) * cv.width, p.ay * cv.height);
+    ctx.lineTo((1 - p.bx) * cv.width, p.by * cv.height);
+    ctx.stroke();
+    ctx.fillStyle = "#ffd60a";
+    ctx.beginPath();
+    ctx.arc((1 - p.x) * cv.width, p.y * cv.height, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#111";
+    ctx.beginPath();
+    ctx.arc((1 - p.x) * cv.width, p.y * cv.height, 2, 0, Math.PI * 2);
+    ctx.fill();
+  });
 }
 
 /* Dwell loop: highlight the gazed tile, fill its bar, select. */
 function tick(){
   var now = Date.now();
-  var active = mode === "camera" && faceSeen && !calibrating &&
-               !$("settingsOverlay").classList.contains("on") &&
-               (now - lastFaceAt < 800);
+  if(calibrating) calTick(now);
 
-  /* Center gaze dot */
+  /* Center gaze dot follows normalized gaze (±1 = calibrated edge) */
   var dot = $("gazeDot");
   if(mode === "camera" && faceSeen){
-    dot.style.transform = "translate(calc(-50% + " + (gazeVec.x * 30) + "px), calc(-50% + " + (gazeVec.y * 30) + "px))";
+    dot.style.transform = "translate(calc(-50% + " + (clamp(gazeNorm.x,-1.2,1.2) * 34) + "px), calc(-50% + " + (clamp(gazeNorm.y,-1.2,1.2) * 34) + "px))";
     dot.style.opacity = "1";
   } else {
     dot.style.transform = "translate(-50%,-50%)";
     dot.style.opacity = mode === "tap" ? ".35" : ".5";
   }
+
+  updateDebug(now);
+  if(testing) updateTestCells();
+
+  var active = mode === "camera" && faceSeen && !calibrating && !testing &&
+               !$("settingsOverlay").classList.contains("on") &&
+               (now - lastFaceAt < 800);
 
   if(!active){
     clearGazeHighlight();
@@ -740,7 +998,7 @@ function tick(){
     clearGazeHighlight();
     if(gazeDir === "center"){
       if(!centerSince) centerSince = now;
-      if(now - centerSince > 220){ awaitCenter = false; centerSince = 0; updateHint(); }
+      if(now - centerSince > 180){ awaitCenter = false; centerSince = 0; updateHint(); }
     } else centerSince = 0;
     return;
   }
@@ -770,7 +1028,7 @@ function tick(){
   if(p >= 1){
     var choice = currentChoices[idx];
     dwellTarget = null;
-    awaitCenter = true; centerSince = 0;   // require a look back to center
+    awaitCenter = true; centerSince = 0;
     clearGazeHighlight();
     select(choice);
     updateHint();
@@ -784,6 +1042,29 @@ function clearGazeHighlight(){
   });
 }
 setInterval(tick, 50);
+
+/* ---------------- Debug readout ---------------- */
+var lastDebugAt = 0;
+function pct(v){ return (v >= 0 ? "+" : "") + Math.round(v * 100) + "%"; }
+function updateDebug(now){
+  var bar = $("debugBar");
+  var on = showDebug && mode === "camera";
+  bar.classList.toggle("on", on);
+  if(!on || now - lastDebugAt < 120) return;
+  lastDebugAt = now;
+  var cal = activeCal();
+  bar.textContent =
+    "v2  dx " + pct(gazeNorm.x) + "  dy " + pct(gazeNorm.y) +
+    "  dir " + gazeDir.toUpperCase() +
+    "  face " + (faceSeen ? "OK" : "LOST") +
+    "  " + Math.round(fps) + "fps\n" +
+    "raw x " + (rawSignal ? rawSignal.x.toFixed(3) : "—") +
+    " y " + (rawSignal ? rawSignal.y.toFixed(3) : "—") +
+    "  thr " + Math.round(enterFrac() * 100) + "% of range\n" +
+    "range L" + cal.ranges.left.toFixed(2) + " R" + cal.ranges.right.toFixed(2) +
+    " U" + cal.ranges.top.toFixed(2) + " D" + cal.ranges.bottom.toFixed(2) +
+    (calibration ? "" : "  (default — not calibrated)");
+}
 
 /* ============================================================
    Status + center hint
@@ -803,19 +1084,15 @@ function updateStatus(){
 }
 function updateHint(){
   var hint = $("centerHint");
-  if(mode === "tap"){
-    hint.innerHTML = ""; hint.appendChild(document.createTextNode(t("tapHint")));
-    var s1 = document.createElement("small"); s1.textContent = t("tapSub"); hint.appendChild(s1);
-  } else if(mode === "camera" && !faceSeen && firstResult){
-    hint.innerHTML = ""; hint.appendChild(document.createTextNode(t("faceLostHint")));
-    var s2 = document.createElement("small"); s2.textContent = t("faceLostSub"); hint.appendChild(s2);
-  } else if(awaitCenter){
-    hint.innerHTML = ""; hint.appendChild(document.createTextNode(t("lookCenter")));
-    var s3 = document.createElement("small"); s3.textContent = t("lookCenterSub"); hint.appendChild(s3);
-  } else {
-    hint.innerHTML = ""; hint.appendChild(document.createTextNode(t("lookChoice")));
-    var s4 = document.createElement("small"); s4.textContent = t("lookChoiceSub"); hint.appendChild(s4);
+  function set(main, sub){
+    hint.innerHTML = "";
+    hint.appendChild(document.createTextNode(main));
+    var s = document.createElement("small"); s.textContent = sub; hint.appendChild(s);
   }
+  if(mode === "tap") set(t("tapHint"), t("tapSub"));
+  else if(mode === "camera" && !faceSeen && firstResult) set(t("faceLostHint"), t("faceLostSub"));
+  else if(awaitCenter) set(t("lookCenter"), t("lookCenterSub"));
+  else set(t("lookChoice"), t("lookChoiceSub"));
 }
 
 /* ============================================================
@@ -828,7 +1105,6 @@ function loadScript(src){
     document.head.appendChild(s);
   });
 }
-
 function showStartMsg(text, kind){
   var m = $("startMsg");
   m.textContent = text;
@@ -849,7 +1125,7 @@ async function startCamera(){
   showStartMsg(t("startingCam"), "info");
   try{
     stream = await navigator.mediaDevices.getUserMedia({
-      video:{facingMode:"user", width:{ideal:640}, height:{ideal:480}},
+      video:{facingMode:"user", width:{ideal:1280}, height:{ideal:720}, frameRate:{ideal:30}},
       audio:false
     });
   }catch(e){
@@ -875,7 +1151,7 @@ async function startCamera(){
   mode = "camera";
   enterApp();
   pumpFrames();
-  beginCalibration();
+  if(!calibration) beginCalibration();
 }
 
 function pumpFrames(){
@@ -887,42 +1163,186 @@ function pumpFrames(){
       try{ await faceMesh.send({image:video}); }catch(e){}
       sending = false;
     }
-    rafId = requestAnimationFrame(step);
+    requestAnimationFrame(step);
   };
   step();
 }
 
 /* ============================================================
-   Calibration
+   5-point calibration
+   Center → left → right → up → down. Each point: 700ms settle,
+   then collect ~1.5s of samples (median = robust to blinks).
+   Range per direction = distance from center median. A range
+   that is too small or the wrong sign falls back to the
+   opposite direction (flagged weak), then to a sane default.
    ============================================================ */
+var CAL_STEPS = [
+  {key:"center", label:"calCenter", pos:{left:"50%", top:"50%"}},
+  {key:"left",   label:"calLeft",   pos:{left:"9%",  top:"50%"}},
+  {key:"right",  label:"calRight",  pos:{left:"91%", top:"50%"}},
+  {key:"top",    label:"calUp",     pos:{left:"50%", top:"14%"}},
+  {key:"bottom", label:"calDown",   pos:{left:"50%", top:"78%"}}
+];
+var calibrating = false;
+var calStep = 0, calPhase = "settle", calPhaseAt = 0, calSamples = [], calPoints = {};
+
 function beginCalibration(){
   if(mode !== "camera") return;
-  calibrating = true; calSamples = [];
-  $("calTitle").textContent = t("calTitle");
-  $("calText").textContent = t("calText");
-  $("calStatus").textContent = t("calWaiting");
+  testing = false;
+  $("testOverlay").classList.remove("on");
+  calibrating = true;
+  calPoints = {};
+  gazeDir = "center"; pendingDir = "center";
+  $("calSkipBtn").textContent = t("skip");
+  $("calRetryBtn").textContent = t("retry");
   $("calCancelBtn").textContent = t("cancel");
-  $("calBar").style.width = "0%";
   $("calOverlay").classList.add("on");
+  startCalStep(0);
+}
+function startCalStep(i){
+  calStep = i;
+  calPhase = "settle";
+  calPhaseAt = Date.now();
+  calSamples = [];
+  var step = CAL_STEPS[i];
+  $("calBig").textContent = t(step.label);
+  $("calSmall").textContent = t("calSmall");
+  var target = $("calTarget");
+  target.style.left = step.pos.left;
+  target.style.top = step.pos.top;
+  target.classList.add("settle");
+  $("calBar").style.width = "0%";
+  $("calStatus").textContent = t("calSettle");
+  var dots = "";
+  CAL_STEPS.forEach(function(_, j){
+    dots += j === i ? "<b>●</b>" : (j < i ? "●" : "○");
+  });
+  $("calStepDots").innerHTML = dots;
+}
+function calFeed(sig){
+  if(calPhase !== "collect") return;
+  calSamples.push({x:sig.x, y:sig.y});
+  $("calBar").style.width = Math.min(100, calSamples.length / 28 * 100) + "%";
+  if(calSamples.length >= 28) finishCalStep();
+}
+function calTick(now){
+  if(!faceSeen && now - lastFaceAt > 800){
+    $("calStatus").textContent = t("calWaitingFace");
+    calPhaseAt = now; /* don't burn the settle/collect clock face-less */
+    return;
+  }
+  if(calPhase === "settle" && now - calPhaseAt >= 750){
+    calPhase = "collect";
+    calPhaseAt = now;
+    calSamples = [];
+    $("calTarget").classList.remove("settle");
+    $("calStatus").textContent = t("calCollecting");
+  } else if(calPhase === "collect" && now - calPhaseAt >= 3500){
+    /* Timed out: accept what we have if it's usable, else skip. */
+    if(calSamples.length >= 8) finishCalStep();
+    else skipCalStep();
+  }
+}
+function finishCalStep(){
+  var step = CAL_STEPS[calStep];
+  calPoints[step.key] = {
+    x: median(calSamples.map(function(s){ return s.x; })),
+    y: median(calSamples.map(function(s){ return s.y; }))
+  };
+  advanceCal();
+}
+function skipCalStep(){
+  calPoints[CAL_STEPS[calStep].key] = null;
+  advanceCal();
+}
+function advanceCal(){
+  if(calStep + 1 < CAL_STEPS.length) startCalStep(calStep + 1);
+  else finishCalibration();
 }
 function finishCalibration(){
-  var sx = 0, sy = 0;
-  calSamples.forEach(function(s){ sx += s.x; sy += s.y; });
-  baseline = {x:sx / calSamples.length, y:sy / calSamples.length};
-  calibrating = false; calSamples = [];
-  $("calStatus").textContent = t("calDone");
-  $("calBar").style.width = "100%";
-  setTimeout(function(){
-    $("calOverlay").classList.remove("on");
-    awaitCenter = false; updateHint(); updateStatus();
-  }, 650);
-}
-$("calCancelBtn").addEventListener("click", function(){
-  calibrating = false; calSamples = [];
-  if(!baseline && smooth) baseline = {x:smooth.x, y:smooth.y};
+  calibrating = false;
   $("calOverlay").classList.remove("on");
+
+  var center = calPoints.center || {x:0, y:0.5};
+  var raw = {
+    left:   calPoints.left   ? center.x - calPoints.left.x   : null,
+    right:  calPoints.right  ? calPoints.right.x - center.x  : null,
+    top:    calPoints.top    ? center.y - calPoints.top.y    : null,
+    bottom: calPoints.bottom ? calPoints.bottom.y - center.y : null
+  };
+  var MIN = {left:0.035, right:0.035, top:0.07, bottom:0.07};
+  var OPP = {left:"right", right:"left", top:"bottom", bottom:"top"};
+  var ranges = {}, weak = {};
+  ["left","right","top","bottom"].forEach(function(dir){
+    if(raw[dir] !== null && raw[dir] >= MIN[dir]){
+      ranges[dir] = clamp(raw[dir], MIN[dir], dir === "left" || dir === "right" ? 0.45 : 1.1);
+    } else if(raw[OPP[dir]] !== null && raw[OPP[dir]] >= MIN[dir]){
+      ranges[dir] = clamp(raw[OPP[dir]], MIN[dir], dir === "left" || dir === "right" ? 0.45 : 1.1);
+      weak[dir] = true;
+    } else {
+      ranges[dir] = DEFAULT_CAL.ranges[dir];
+      weak[dir] = true;
+    }
+  });
+  calibration = {center:center, ranges:ranges, weak:weak, raw:raw};
+  saveState();
+  gazeDir = "center"; pendingDir = "center"; awaitCenter = false;
+  beginTest();
+}
+$("calSkipBtn").addEventListener("click", function(){ if(calibrating) skipCalStep(); });
+$("calRetryBtn").addEventListener("click", function(){ if(calibrating) startCalStep(calStep); });
+$("calCancelBtn").addEventListener("click", function(){
+  calibrating = false;
+  $("calOverlay").classList.remove("on");
+  updateHint(); updateStatus();
 });
 $("calBtn").addEventListener("click", beginCalibration);
+
+/* ============================================================
+   Post-calibration test: look each way, box lights + ✓
+   ============================================================ */
+function beginTest(){
+  testing = true;
+  testHit = {};
+  $("testTitle").textContent = t("testTitle");
+  $("testSub").textContent = t("testSub");
+  $("testMid").textContent = t("testMid");
+  $("testDoneBtn").textContent = t("done");
+  $("testRecalBtn").textContent = t("recalibrate");
+  document.querySelectorAll(".testCell").forEach(function(cell){
+    cell.querySelector("[data-name]").textContent = t("dirNames")[cell.dataset.dir];
+    cell.querySelector(".tick").textContent = "";
+    cell.classList.remove("active");
+  });
+  var cal = activeCal();
+  var weakDirs = Object.keys(cal.weak || {}).filter(function(d){ return cal.weak[d]; });
+  var warn = $("calWarn");
+  if(weakDirs.length){
+    warn.style.display = "block";
+    warn.textContent = "⚠ " + t("calWeakNote") + " (" + weakDirs.join(", ") + ")";
+  } else warn.style.display = "none";
+  $("calSummary").textContent =
+    "center x " + cal.center.x.toFixed(3) + "  y " + cal.center.y.toFixed(3) + "\n" +
+    "range  L " + cal.ranges.left.toFixed(3) + "  R " + cal.ranges.right.toFixed(3) +
+    "  U " + cal.ranges.top.toFixed(3) + "  D " + cal.ranges.bottom.toFixed(3) + "\n" +
+    "select at " + Math.round(enterFrac() * 100) + "% of range (sensitivity " + sensitivity + "/10)";
+  $("testOverlay").classList.add("on");
+}
+function markTestHit(dir){ testHit[dir] = true; }
+function updateTestCells(){
+  document.querySelectorAll(".testCell").forEach(function(cell){
+    var dir = cell.dataset.dir;
+    cell.classList.toggle("active", gazeDir === dir);
+    cell.querySelector(".tick").textContent = testHit[dir] ? "✓" : "";
+  });
+}
+$("testDoneBtn").addEventListener("click", function(){
+  testing = false;
+  $("testOverlay").classList.remove("on");
+  awaitCenter = true; centerSince = 0;
+  updateHint(); updateStatus();
+});
+$("testRecalBtn").addEventListener("click", beginCalibration);
 
 /* ============================================================
    App entry / language / settings
@@ -962,13 +1382,14 @@ function applyLang(){
   $("dwellLabel").textContent = t("dwell");
   $("dwellHint").textContent = t("dwellHint");
   $("flipLabel").textContent = t("flip");
+  $("debugLabel").textContent = t("debug");
   $("settingsCalBtn").textContent = t("recalibrate");
   $("settingsCloseBtn").textContent = t("close");
   updateSettingOutputs();
   renderOfflinePill();
   if(mode !== "start"){ render(); updateStatus(); }
 }
-function setLang(l){ lang = l; applyLang(); }
+function setLang(l){ lang = l; saveState(); applyLang(); }
 $("langArBtn").addEventListener("click", function(){ setLang("ar"); });
 $("langEnBtn").addEventListener("click", function(){ setLang("en"); });
 $("langBtn").addEventListener("click", function(){ setLang(otherLang()); });
@@ -976,16 +1397,22 @@ $("langBtn").addEventListener("click", function(){ setLang(otherLang()); });
 function updateSettingOutputs(){
   $("sensOut").textContent = sensitivity + " / 10";
   $("dwellOut").textContent = (dwellMs / 1000).toFixed(1) + " " + t("seconds");
+  $("sensRange").value = sensitivity;
+  $("dwellRange").value = dwellMs;
+  $("flipCheck").checked = flipLR;
+  $("debugCheck").checked = showDebug;
 }
 $("sensRange").addEventListener("input", function(e){
-  sensitivity = parseInt(e.target.value, 10); updateSettingOutputs();
+  sensitivity = parseInt(e.target.value, 10); updateSettingOutputs(); saveState();
 });
 $("dwellRange").addEventListener("input", function(e){
-  dwellMs = parseInt(e.target.value, 10); updateSettingOutputs();
+  dwellMs = parseInt(e.target.value, 10); updateSettingOutputs(); saveState();
 });
-$("flipCheck").addEventListener("change", function(e){ flipLR = e.target.checked; });
+$("flipCheck").addEventListener("change", function(e){ flipLR = e.target.checked; saveState(); });
+$("debugCheck").addEventListener("change", function(e){ showDebug = e.target.checked; saveState(); });
 
 $("settingsBtn").addEventListener("click", function(){
+  updateSettingOutputs();
   $("settingsOverlay").classList.add("on");
 });
 $("settingsCloseBtn").addEventListener("click", function(){
@@ -998,12 +1425,12 @@ $("settingsCalBtn").addEventListener("click", function(){
 
 /* ============================================================
    Offline: cache the page + MediaPipe model on first load so
-   later opens need no wifi. The service worker (sw.js, hosted
-   next to this page) serves everything cache-first; the Cache
-   API prefetch below fills the same cache and drives the
-   "offline ready" indicator.
+   later opens need no wifi. sw.js (hosted next to this page)
+   serves the model cache-first and the page network-first with
+   cache fallback, so updates arrive when online and the app
+   still opens offline.
    ============================================================ */
-var CACHE_NAME = "eye-talk-v1";
+var CACHE_NAME = "eye-talk-v2";
 var OFFLINE_FILES = [
   MP_BASE + "/face_mesh.js",
   MP_BASE + "/face_mesh.binarypb",
@@ -1012,7 +1439,7 @@ var OFFLINE_FILES = [
   MP_BASE + "/face_mesh_solution_simd_wasm_bin.js",
   MP_BASE + "/face_mesh_solution_simd_wasm_bin.wasm"
 ];
-var offlineState = "preparing"; // preparing | ready | unavailable
+var offlineState = "preparing";
 function renderOfflinePill(){
   var pill = $("offlinePill");
   pill.className = offlineState;
@@ -1030,7 +1457,6 @@ async function prepareOffline(){
       if(hit) return true;
       try{ await cache.add(url); return true; }catch(e){ return false; }
     }));
-    /* Ready only if every model file is cached (page entry is a bonus). */
     var modelOk = results.slice(0, OFFLINE_FILES.length).every(Boolean);
     offlineState = modelOk ? "ready" : "unavailable";
   }catch(e){
@@ -1039,8 +1465,6 @@ async function prepareOffline(){
   renderOfflinePill();
 }
 if("serviceWorker" in navigator){
-  /* sw.js sits next to index.html on the hosted copy; where it is
-     absent (e.g. an embedded preview) this simply does nothing. */
   navigator.serviceWorker.register("sw.js").catch(function(){});
 }
 prepareOffline();

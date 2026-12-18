@@ -1,7 +1,7 @@
 /* Eye Talk service worker — cache-first so the app works fully
    offline after the first load with internet.
    Host this file next to index.html (same folder) on GitHub Pages. */
-var CACHE = "eye-talk-v1";
+var CACHE = "eye-talk-v2";
 var MP_BASE = "https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619";
 var PRECACHE = [
   "./",
@@ -37,6 +37,29 @@ self.addEventListener("activate", function (event) {
 
 self.addEventListener("fetch", function (event) {
   if (event.request.method !== "GET") return;
+  /* Page itself: network-first so updates reach the phone when
+     online, cache fallback keeps it working fully offline.
+     Model files stay cache-first (they never change). */
+  var isPage = event.request.mode === "navigate" ||
+    /index\.html($|\?)/.test(event.request.url) ||
+    /\/($|\?)/.test(new URL(event.request.url).pathname + (new URL(event.request.url).search || ""));
+  if (isPage) {
+    event.respondWith(
+      fetch(event.request).then(function (response) {
+        if (response && response.ok) {
+          var copy = response.clone();
+          caches.open(CACHE).then(function (cache) {
+            cache.put("index.html", copy);
+          });
+        }
+        return response;
+      }).catch(function () {
+        return caches.match("index.html", { ignoreSearch: true })
+          .then(function (cached) { return cached || caches.match("./", { ignoreSearch: true }); });
+      })
+    );
+    return;
+  }
   event.respondWith(
     caches.match(event.request, { ignoreSearch: true }).then(function (cached) {
       if (cached) return cached;
